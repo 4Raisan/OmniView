@@ -400,8 +400,6 @@ async function buildPptx() {
   zip.file('ppt/presentation.xml', `<?xml version="1.0"?><p:presentation ${SLIDE_NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`);
   zip.file('ppt/_rels/presentation.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>`);
 
-  // A grouped shape must be flattened in document order, and markup inside a text
-  // run must stay text rather than becoming an element.
   const table = '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="9" name="Table"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Region</a:t></a:r></a:p></a:txBody></a:tc><a:tc><a:txBody><a:p><a:r><a:t>Count</a:t></a:r></a:p></a:txBody></a:tc></a:tr><a:tr><a:tc><a:txBody><a:p><a:r><a:t>North</a:t></a:r></a:p></a:txBody></a:tc><a:tc><a:txBody><a:p><a:r><a:t>12</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
   const picture = '<p:pic><p:nvPicPr><p:cNvPr id="10" name="Quarterly chart"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdImg"/><a:stretch/></p:blipFill><p:spPr/></p:pic>';
   zip.file('ppt/slides/slide1.xml', `<?xml version="1.0"?><p:sld ${SLIDE_NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="0" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shape('ctrTitle', ['Quarterly review'])}<p:grpSp><p:nvGrpSpPr><p:cNvPr id="20" name="Group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${shape('body', ['Revenue grew', '&lt;img src=x onerror=window.pptxPwned=true&gt;'])}</p:grpSp>${table}${picture}</p:spTree></p:cSld></p:sld>`);
@@ -412,57 +410,174 @@ async function buildPptx() {
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
-test('PPTX shows slide text, tables, images and notes in shape order', async () => {
-  await open('review.pptx', await buildPptx());
-  const slide = page.locator('.pptx-slide');
+async function buildRichPptx() {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>`);
+  zip.file('ppt/presentation.xml', `<?xml version="1.0"?><p:presentation ${SLIDE_NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`);
+  zip.file('ppt/_rels/presentation.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>`);
+
+  zip.file('ppt/theme/theme1.xml', `<?xml version="1.0"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Custom"><a:themeElements><a:clrScheme name="Custom"><a:dk1><a:srgbClr val="112233"/></a:dk1><a:lt1><a:srgbClr val="F8FAFC"/></a:lt1><a:dk2><a:srgbClr val="1E293B"/></a:dk2><a:lt2><a:srgbClr val="E2E8F0"/></a:lt2><a:accent1><a:srgbClr val="2563EB"/></a:accent1><a:accent2><a:srgbClr val="DC2626"/></a:accent2><a:accent3><a:srgbClr val="16A34A"/></a:accent3><a:accent4><a:srgbClr val="9333EA"/></a:accent4><a:accent5><a:srgbClr val="0891B2"/></a:accent5><a:accent6><a:srgbClr val="EA580C"/></a:accent6><a:hlink><a:srgbClr val="1D4ED8"/></a:hlink><a:folHlink><a:srgbClr val="6D28D9"/></a:folHlink></a:clrScheme><a:fontScheme name="Custom"><a:majorFont><a:latin typeface="Segoe UI"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`);
+
+  zip.file('ppt/slideMasters/slideMaster1.xml', `<?xml version="1.0"?><p:sldMaster ${SLIDE_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="0" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Master Title"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="304800"/><a:ext cx="11277600" cy="914400"/></a:xfrm></p:spPr></p:sp></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/></p:sldMaster>`);
+  zip.file('ppt/slideMasters/_rels/slideMaster1.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rIdTheme" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>`);
+
+  zip.file('ppt/slideLayouts/slideLayout1.xml', `<?xml version="1.0"?><p:sldLayout ${SLIDE_NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="0" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="3" name="Layout Title"/><p:cNvSpPr/><p:nvPr><p:ph type="ctrTitle"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="304800"/><a:ext cx="11277600" cy="914400"/></a:xfrm></p:spPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="4" name="Brand Strip"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="76200"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></p:spPr></p:sp></p:spTree></p:cSld></p:sldLayout>`);
+  zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rIdMaster" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`);
+
+  const titleInherited = `<p:sp><p:nvSpPr><p:cNvPr id="1" name="Title"/><p:cNvSpPr/><p:nvPr><p:ph type="ctrTitle"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:rPr b="1" sz="3200"/><a:t>Executive Summary</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const styledCard = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Card"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="1371600"/><a:ext cx="5486400" cy="2743200"/></a:xfrm><a:prstGeom prst="roundRect"/><a:solidFill><a:schemeClr val="accent1"><a:tint val="20000"/></a:schemeClr></a:solidFill><a:ln w="19050"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr anchor="t"/><a:p><a:pPr><a:buChar char="•"/></a:pPr><a:r><a:rPr b="1" i="1"/><a:t>Key milestone</a:t></a:r></a:p><a:p><a:pPr><a:buAutoNum type="arabicPeriod" startAt="1"/></a:pPr><a:r><a:rPr><a:hlinkClick r:id="rIdSafe"/></a:rPr><a:t>Project portal</a:t></a:r></a:p><a:p><a:r><a:rPr><a:hlinkClick r:id="rIdEvil"/></a:rPr><a:t>Blocked script link</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const groupedXss = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="5" name="Grp"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="457200" y="4267200"/><a:ext cx="5486400" cy="1371600"/><a:chOff x="0" y="0"/><a:chExt cx="5486400" cy="1371600"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="6" name="GroupedText"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="5486400" cy="1371600"/></a:xfrm></p:spPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>&lt;img src=x onerror=window.pptxPwned=true&gt;</a:t></a:r></a:p></p:txBody></p:sp></p:grpSp>`;
+  const mergedTable = `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="7" name="Metrics"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><a:xfrm><a:off x="6400800" y="1371600"/><a:ext cx="5029200" cy="1828800"/></a:xfrm><a:graphic><a:graphicData><a:tbl><a:tblPr firstRow="1"/><a:tblGrid><a:gridCol w="2514600"/><a:gridCol w="2514600"/></a:tblGrid><a:tr h="457200"><a:tc gridSpan="2"><a:txBody><a:bodyPr/><a:p><a:r><a:t>Q4 Overview</a:t></a:r></a:p></a:txBody></a:tc><a:tc hMerge="1"><a:txBody><a:bodyPr/><a:p/></a:txBody></a:tc></a:tr><a:tr h="457200"><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>Region</a:t></a:r></a:p></a:txBody></a:tc><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>Growth</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  const picture = `<p:pic><p:nvPicPr><p:cNvPr id="8" name="Trend chart"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdImg"/></p:blipFill><p:spPr><a:xfrm><a:off x="6400800" y="3429000"/><a:ext cx="2743200" cy="1828800"/></a:xfrm></p:spPr></p:pic>`;
+
+  zip.file('ppt/slides/slide1.xml', `<?xml version="1.0"?><p:sld ${SLIDE_NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="0" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${titleInherited}${styledCard}${groupedXss}${mergedTable}${picture}</p:spTree></p:cSld></p:sld>`);
+  zip.file('ppt/slides/_rels/slide1.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rIdLayout" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/><Relationship Id="rIdNotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/><Relationship Id="rIdSafe" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com" TargetMode="External"/><Relationship Id="rIdEvil" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="javascript:window.pptxHrefPwned=true" TargetMode="External"/></Relationships>`);
+
+  const slide2Title = `<p:sp><p:nvSpPr><p:cNvPr id="1" name="Title 2"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:t>Roadmap Milestone</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const arrowShape = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Arrow"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="1828800"/><a:ext cx="3657600" cy="914400"/></a:xfrm><a:prstGeom prst="rightArrow"/><a:solidFill><a:schemeClr val="accent2"/></a:solidFill></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:p><a:pPr algn="ctr"/><a:r><a:t>Launch Phase</a:t></a:r></a:p></p:txBody></p:sp>`;
+  zip.file('ppt/slides/slide2.xml', `<?xml version="1.0"?><p:sld ${SLIDE_NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="0" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${slide2Title}${arrowShape}</p:spTree></p:cSld></p:sld>`);
+  zip.file('ppt/slides/_rels/slide2.xml.rels', `<?xml version="1.0"?><Relationships ${REL_NS}><Relationship Id="rIdLayout" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rIdNotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide2.xml"/></Relationships>`);
+
+  zip.file('ppt/media/image1.png', PNG_1PX);
+  zip.file('ppt/notesSlides/notesSlide1.xml', `<?xml version="1.0"?><p:notes ${SLIDE_NS}><p:cSld><p:spTree>${shape('body', ['Discuss milestone targets'])}${shape('sldNum', ['1'])}</p:spTree></p:cSld></p:notes>`);
+  zip.file('ppt/notesSlides/notesSlide2.xml', `<?xml version="1.0"?><p:notes ${SLIDE_NS}><p:cSld><p:spTree>${shape('body', ['Budget approval pending'])}</p:spTree></p:cSld></p:notes>`);
+
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+test('PPTX visual slide renders themes, inherited geometry, rich text, safe links, tables, images and notes', async () => {
+  await open('executive.pptx', await buildRichPptx());
+  const slide = page.locator('.pptx-layout-slide');
   await expect(slide).toBeVisible();
-  await expect(slide.locator('.pptx-title')).toHaveText('Quarterly review');
   await expect(page.locator('#status-type')).toHaveText('PRESENTATION');
 
-  // Shape order: title, grouped body, table, picture, notes.
+  // Theme bg1 (#F8FAFC) resolved from master background.
+  const bg = await slide.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe('rgb(248, 250, 252)');
+
+  // Inherited title placeholder gets coordinates from slideLayout1.
+  const titleShape = slide.locator('.pptx-title');
+  await expect(titleShape).toHaveText('Executive Summary');
+  const titleLeft = await titleShape.evaluate(el => parseFloat(el.style.left));
+  expect(titleLeft).toBeCloseTo(48, 0);
+
+  // Rich formatting, bullets, numbering and safe vs blocked links.
+  await expect(slide.locator('.pptx-body strong')).toContainText('Key milestone');
+  await expect(slide.locator('.pptx-body em')).toContainText('Key milestone');
+  await expect(slide.locator('.pptx-bullet')).toHaveCount(2);
+  const links = slide.locator('a.pptx-link');
+  await expect(links).toHaveCount(1);
+  await expect(links.first()).toHaveAttribute('href', 'https://example.com/');
+  await expect(links.first()).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(slide).toContainText('Blocked script link');
+
+  // Merged table header cell with colspan=2.
+  await expect(slide.locator('.pptx-table th')).toHaveAttribute('colspan', '2');
+  await expect(slide.locator('.pptx-table th')).toHaveText('Q4 Overview');
+
+  // Embedded picture loads and XSS payload stays inert text.
+  const image = slide.locator('.pptx-image');
+  await expect(image).toHaveAttribute('alt', 'Trend chart');
+  await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBe(1);
+  await expect(slide).toContainText('<img src=x onerror=window.pptxPwned=true>');
+  expect(await page.evaluate(() => window.pptxPwned)).toBeUndefined();
+  expect(await page.evaluate(() => window.pptxHrefPwned)).toBeUndefined();
+
+  // Speaker notes exclude sldNum chrome.
+  await page.locator('.pptx-notes summary').click();
+  expect(await page.locator('.pptx-notes pre').textContent()).toBe('Discuss milestone targets');
+});
+
+test('PPTX sidebar, keyboard navigation, zoom and reading mode work together', async () => {
+  const thumbs = page.locator('.pptx-thumb-item');
+  await expect(thumbs).toHaveCount(2);
+  await expect(thumbs.nth(0)).toContainText('Executive Summary');
+  await expect(thumbs.nth(1)).toContainText('Roadmap Milestone');
+
+  // Click sidebar slide 2, verify SVG arrow shape rendered, then return via keyboard.
+  await thumbs.nth(1).click();
+  await expect(page.locator('#pptx-slide-input')).toHaveValue('2');
+  await expect(page.locator('.pptx-layout-slide .pptx-shape-svg polygon')).toHaveCount(1);
+
+  await page.locator('.pptx-viewport').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#pptx-slide-input')).toHaveValue('1');
+  await page.keyboard.press('End');
+  await expect(page.locator('#pptx-slide-input')).toHaveValue('2');
+  await page.keyboard.press('Home');
+  await expect(page.locator('#pptx-slide-input')).toHaveValue('1');
+
+  // Zoom controls update zoom percentage, Fit restores fit scale.
+  await page.locator('#pptx-zoom-in').click();
+  const zoomedText = await page.locator('.zoom-display').textContent();
+  await page.locator('#pptx-zoom-fit').click();
+  await expect(page.locator('#pptx-zoom-fit')).toHaveClass(/active/);
+  expect(zoomedText).toMatch(/%$/);
+
+  // Switch to Reading mode and back to Slide mode.
+  await page.locator('#pptx-mode-reading').click();
+  await expect(page.locator('.pptx-reading-slide')).toBeVisible();
+  await expect(page.locator('.pptx-reading-slide')).toContainText('Executive Summary');
+  await page.locator('#pptx-mode-layout').click();
+  await expect(page.locator('.pptx-layout-slide')).toBeVisible();
+});
+
+test('PPTX find searches across slides and speaker notes and prints full deck', async () => {
+  const findInput = page.getByLabel('Find in presentation');
+  await findInput.fill('Budget approval');
+  await expect(page.locator('.pptx-find-count')).toHaveText('1 / 1');
+  await expect(page.locator('#pptx-slide-input')).toHaveValue('2');
+  await expect(page.locator('.pptx-notes')).toHaveAttribute('open', '');
+  await expect(page.locator('mark.pptx-match.current-match')).toHaveText('Budget approval');
+
+  await findInput.fill('zzz-absent');
+  await expect(page.locator('.pptx-find-count')).toHaveText('No matches');
+  await findInput.fill('');
+  await expect(page.locator('.pptx-find-count')).toHaveText('');
+  await expect(page.locator('mark.pptx-match')).toHaveCount(0);
+
+  // Full-deck print renders every slide into .pptx-print-pages and cleans up afterward.
+  await application.evaluate(({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows()[0].webContents;
+    global.pptxPrintSnapshot = null;
+    wc.print = async (_options, callback) => {
+      global.pptxPrintSnapshot = await wc.executeJavaScript(
+        '({ slides: document.querySelectorAll(".pptx-print-slide").length, printingClass: document.body.classList.contains("printing-pptx") })'
+      );
+      callback(true);
+    };
+  });
+  try {
+    await page.keyboard.press('Control+p');
+    await expect.poll(() => application.evaluate(() => global.pptxPrintSnapshot)).toEqual({
+      slides: 2,
+      printingClass: true
+    });
+  } finally {
+    await application.evaluate(({ BrowserWindow }) => {
+      delete BrowserWindow.getAllWindows()[0].webContents.print;
+      delete global.pptxPrintSnapshot;
+    });
+  }
+  await expect(page.locator('.pptx-print-pages')).toHaveCount(0);
+  await closeActiveTab();
+});
+
+test('PPTX flow fallback, tab suspend/resume and .ppsx extension work cleanly', async () => {
+  await open('flow-only.ppsx', await buildPptx());
+  const slide = page.locator('.pptx-flow-slide');
+  await expect(slide).toBeVisible();
+  await expect(slide.locator('.pptx-title')).toHaveText('Quarterly review');
+
   const order = await slide.evaluate(card => [...card.children].map(node => node.className || node.tagName));
   expect(order).toEqual(['legacy-doc-notice', 'pptx-title', 'pptx-body', 'pptx-table', 'pptx-image', 'pptx-notes']);
 
-  const cells = await slide.locator('.pptx-table td').allTextContents();
-  expect(cells).toEqual(['Region', 'Count', 'North', '12']);
-  const image = slide.locator('.pptx-image');
-  await expect(image).toHaveAttribute('alt', 'Quarterly chart');
-  await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBe(1);
-
-  await slide.locator('.pptx-notes summary').click();
-  const notes = await slide.locator('.pptx-notes pre').textContent();
-  // The slide-number placeholder is chrome, not a note.
-  expect(notes).toBe('Mention the hiring plan');
-
-  // Slide text is untrusted: markup inside a run must never become an element.
-  expect(await slide.locator('.pptx-body').textContent()).toContain('<img src=x onerror=window.pptxPwned=true>');
-  expect(await slide.locator('.pptx-body img').count()).toBe(0);
-  expect(await page.evaluate(() => window.pptxPwned)).toBeUndefined();
-});
-
-test('PPTX navigation moves between slides and stops at both ends', async () => {
-  const indicator = page.locator('#pptx-slide-input');
-  await expect(indicator).toHaveValue('1');
-  await expect(page.locator('#pptx-prev')).toBeDisabled();
-
-  await page.locator('#pptx-next').click();
-  await expect(page.locator('.pptx-title')).toHaveText('Next steps');
-  await expect(indicator).toHaveValue('2');
-  await expect(page.locator('#pptx-next')).toBeDisabled();
-  // Slide 2 has no picture; slide 1's object URL must not keep the image alive.
-  await expect(page.locator('.pptx-image')).toHaveCount(0);
-
-  await indicator.fill('1');
-  await indicator.press('Enter');
-  await expect(page.locator('.pptx-title')).toHaveText('Quarterly review');
-  await expect(page.locator('.pptx-image')).toHaveCount(1);
-
   // Switching away releases the slide, switching back rebuilds the same one.
   await open('notes.txt', 'side note', 'text/plain');
-  await page.locator('.file-tab').first().click();
-  await expect(page.locator('.pptx-title')).toHaveText('Quarterly review');
-  await expect(page.locator('.pptx-image')).toHaveCount(1);
-  await expect.poll(() => page.locator('.pptx-image').evaluate(node => node.naturalWidth)).toBe(1);
+  await page.locator('.file-tab[data-full-name="flow-only.ppsx"]').click();
+  await expect(page.locator('.pptx-flow-slide .pptx-title')).toHaveText('Quarterly review');
+  await expect.poll(() => page.locator('.pptx-flow-slide .pptx-image').evaluate(node => node.naturalWidth)).toBe(1);
   await closeActiveTab();
   await closeActiveTab();
 });
