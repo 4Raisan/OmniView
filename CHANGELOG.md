@@ -7,6 +7,35 @@ also where downloads and SHA256 checksums are published.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.13.0
+
+### Added
+
+- Visual PPTX slide canvas: renders slide dimensions, theme colors and fonts,
+  slide/layout/master backgrounds, placeholder geometry inheritance, preset
+  shapes and connectors, grouped shape transforms, rich text formatting
+  (bold, italic, underline, strikethrough, superscript/subscript, alignment,
+  bullets and numbered lists), safe external hyperlinks, merged table cells
+  (`gridSpan`/`rowSpan`), chart data summaries, SmartArt diagram text, embedded
+  images and speaker notes.
+- Presentation reader tools: collapsible slide outline sidebar with background
+  indexing, **Find in slides** across slide text and speaker notes with match
+  stepping and auto-opening notes, keyboard navigation (`ArrowLeft`/`ArrowRight`,
+  `PageUp`/`PageDown`, `Home`/`End`, `Space`, `Ctrl/Cmd+F`), zoom controls with
+  **Fit**, **Slide** vs **Reading** view mode toggle, and full-deck printing.
+- Support for `.ppsx` and `.potx` PowerPoint extensions alongside `.pptx` and `.pptm`.
+
+### Changed
+
+- Slides without positioned layout coordinates fall back cleanly to shape-order
+  flow cards instead of collapsing to `(0, 0)`.
+
+### Fixed
+
+- Reject unsafe `javascript:` / `data:` / `file:` hyperlink targets inside
+  presentation slides while opening valid `http:` / `https:` / `mailto:` links
+  with `rel="noopener noreferrer"`.
+
 ## 1.12.0
 
 ### Added

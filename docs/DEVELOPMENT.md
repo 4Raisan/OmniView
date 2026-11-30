@@ -45,7 +45,7 @@ On Debian/Ubuntu use the package instead: `sudo apt install ./OmniView-1.10.0-li
 
 ## Troubleshooting
 
-- **A file opens as garbled text or is refused.** OmniView picks a viewer from the extension, then from the file's header bytes. Formats it cannot render (MKV, AVI, RAR, 7-Zip, executables, PPTX) are named in the error rather than shown as text. Convert to a supported format.
+- **A file opens as garbled text or is refused.** OmniView picks a viewer from the extension, then from the file's header bytes. Formats it cannot render (MKV, AVI, RAR, 7-Zip, executables, legacy binary `.ppt`) are named in the error rather than shown as text. Convert to a supported format.
 - **A PDF asks for a password.** Enter it in the viewer. Cancelling leaves the document unopened; nothing is sent anywhere.
 - **A PDF page is blank or slow.** Pages render as they approach the viewport. Very large pages are rasterized within a fixed pixel budget, so extreme zoom can look soft.
 - **A spreadsheet shows fewer rows than expected.** Sheets are read up to 200,000 rows × 512 columns; a toolbar badge says when the range was limited.
@@ -72,9 +72,9 @@ See [editing details](EDITING.md) and [performance measurements](PERFORMANCE.md)
 
 ## Checks and releases
 
-`npm test` runs the `node:test` unit checks (legacy DOC parsing and the update checker, no build needed) and then the Playwright desktop checks, which require `npm run build` first. Linux tests need a desktop display; CI uses Xvfb. The isolated Linux CI runner disables Chromium sandboxing only for automated tests; user builds keep the renderer sandbox enabled.
+`npm test` runs the `node:test` unit checks (legacy DOC parsing, PPTX OOXML parser helpers and the update checker, no build needed) and then the Playwright desktop checks, which require `npm run build` first. Linux tests need a desktop display; CI uses Xvfb. The isolated Linux CI runner disables Chromium sandboxing only for automated tests; user builds keep the renderer sandbox enabled.
 
-Desktop checks share one application instance and run in file order, so a failure can cascade into later tests. `tooling/tests/desktop.spec.cjs` covers the original surface; `tooling/tests/fixes.spec.cjs` covers format sniffing, sanitizing, decompression budgets, PDF text/search/passwords, PPTX slides, spreadsheet formatting, chunked code rendering and find, tab keyboard access, window lifecycle and crash recovery. The crash-recovery test kills its Electron instance outright and relaunches it, so it stays near the end of the file. CI uploads `tooling/test-results/` traces when a run fails.
+Desktop checks share one application instance and run in file order, so a failure can cascade into later tests. `tooling/tests/desktop.spec.cjs` covers the original surface; `tooling/tests/fixes.spec.cjs` covers format sniffing, sanitizing, decompression budgets, PDF text/search/passwords, visual PPTX slides/sidebar/search/printing, spreadsheet formatting, chunked code rendering and find, tab keyboard access, window lifecycle and crash recovery. The crash-recovery test kills its Electron instance outright and relaunches it, so it stays near the end of the file. CI uploads `tooling/test-results/` traces when a run fails.
 
 CI checks Windows, Linux, Apple Silicon and Intel macOS, and audits shipped dependencies with `npm audit --omit=dev --audit-level=high`. The manual **Build release downloads** workflow first checks the ref and version, then packages each platform, checks its executable, attests build provenance and collects downloads plus SHA256SUMS.txt in a draft release. It refuses to replace an already published version. Review and publish the draft after all targets pass.
 
