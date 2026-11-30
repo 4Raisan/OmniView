@@ -106,7 +106,7 @@ export function describeUnsupported(header, filename) {
     try { new TextDecoder('utf-8', { fatal: true }).decode(header, { stream: true }); }
     catch { return `"${filename}" appears to be text in a legacy encoding rather than UTF-8. Convert it to UTF-8 to open it.`; }
   }
-  return `"${filename}" is not a supported format. OmniView opens documents, spreadsheets, PDFs, text, images, audio/video and ZIP archives.`;
+  return `"${filename}" is not a supported format. OmniView opens documents, spreadsheets, presentations, PDFs, text, images, audio/video and ZIP archives.`;
 }
 
 const EXTENSION_MAP = {
@@ -125,6 +125,8 @@ const EXTENSION_MAP = {
   // Presentations
   pptx: FILE_TYPES.PRESENTATION,
   pptm: FILE_TYPES.PRESENTATION,
+  ppsx: FILE_TYPES.PRESENTATION,
+  potx: FILE_TYPES.PRESENTATION,
   ppt: FILE_TYPES.PRESENTATION,
 
   // PDF
