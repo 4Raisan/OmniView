@@ -112,13 +112,20 @@
       <span id="status-size">0 B</span>
     </div>
     <div class="statusbar-right">
-      <span class="statusbar-shortcuts">Shortcuts: <strong>Ctrl+O</strong> Open • <strong>Ctrl+W</strong> Close • <strong>Ctrl+B</strong> Sidebar</span>
+      <span class="statusbar-shortcuts">Shortcuts: <strong>Ctrl+O</strong> Open • <strong>Ctrl+K</strong> Switch • <strong>Ctrl+W</strong> Close • <strong>Ctrl+B</strong> Sidebar</span>
       <button type="button" class="statusbar-btn statusbar-update" id="btn-status-update" hidden title="View latest release on GitHub"></button>
       <button type="button" class="statusbar-btn" id="btn-status-star" title="Star OmniView on GitHub">★ Star on GitHub</button>
       <button type="button" class="statusbar-btn" id="btn-status-discussions" title="Share ideas and feedback on GitHub Discussions">Discussions</button>
       <button type="button" class="statusbar-btn statusbar-version" id="status-version" title="Click to check for updates"></button>
     </div>
   </footer>
+
+  <div class="quick-switcher-backdrop" id="quick-switcher" hidden role="dialog" aria-modal="true" aria-label="Quick Switcher">
+    <div class="quick-switcher-dialog">
+      <input type="text" class="quick-switcher-input" id="quick-switcher-input" placeholder="Switch open tab or recent file…" autocomplete="off" />
+      <div class="quick-switcher-list" id="quick-switcher-list" role="listbox"></div>
+    </div>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -76,6 +76,7 @@ class OmniViewApp {
     this.bindEvents();
     this.bindTabKeys();
     this.bindDraftRecovery();
+    this.bindQuickSwitcher();
     this.tabsResizeObserver = new ResizeObserver(() => this.fitTabs());
     this.tabsResizeObserver.observe(this.tabsContainer);
     document.addEventListener('selectionchange', () => {
@@ -388,6 +389,9 @@ class OmniViewApp {
           e.preventDefault();
           this.sidebarOpen = !this.sidebarOpen;
           this.applySidebarState();
+        } else if (e.key === 'k' || e.key === 'K') {
+          e.preventDefault();
+          this.toggleQuickSwitcher();
         }
       }
     });
@@ -711,15 +715,20 @@ class OmniViewApp {
             <span class="format-pill">.pdf</span>
             <span class="format-pill">.docx</span>
             <span class="format-pill">.doc</span>
+            <span class="format-pill">.rtf</span>
+            <span class="format-pill">.odt</span>
             <span class="format-pill">.pptx</span>
             <span class="format-pill">.xlsx</span>
+            <span class="format-pill">.xlsm</span>
             <span class="format-pill">.csv</span>
             <span class="format-pill">.md</span>
             <span class="format-pill">.txt</span>
             <span class="format-pill">.png</span>
             <span class="format-pill">.mp4</span>
+            <span class="format-pill">.mov</span>
             <span class="format-pill">.mp3</span>
             <span class="format-pill">.zip</span>
+            <span class="format-pill">.epub</span>
           </div>
         </div>
       </div>
@@ -803,6 +812,107 @@ class OmniViewApp {
       <h4>Active File</h4>
       <div style="color: var(--text-muted); font-size: 11px;">No active document</div>
     `;
+  }
+
+  bindQuickSwitcher() {
+    this.quickSwitcher = document.getElementById('quick-switcher');
+    this.quickSwitcherInput = document.getElementById('quick-switcher-input');
+    this.quickSwitcherList = document.getElementById('quick-switcher-list');
+    this.quickItems = [];
+    this.quickIndex = 0;
+    if (!this.quickSwitcher || !this.quickSwitcherInput || !this.quickSwitcherList) return;
+
+    this.quickSwitcher.addEventListener('click', event => {
+      if (event.target === this.quickSwitcher) this.closeQuickSwitcher();
+    });
+    this.quickSwitcherInput.addEventListener('input', () => {
+      this.quickIndex = 0;
+      this.renderQuickSwitcherItems();
+    });
+    this.quickSwitcherInput.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.closeQuickSwitcher();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (this.quickItems.length) {
+          this.quickIndex = (this.quickIndex + 1) % this.quickItems.length;
+          this.highlightQuickItem();
+        }
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (this.quickItems.length) {
+          this.quickIndex = (this.quickIndex - 1 + this.quickItems.length) % this.quickItems.length;
+          this.highlightQuickItem();
+        }
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const chosen = this.quickItems[this.quickIndex];
+        if (chosen) this.selectQuickItem(chosen);
+      }
+    });
+  }
+
+  toggleQuickSwitcher() {
+    if (!this.quickSwitcher) return;
+    if (this.quickSwitcher.hidden) this.openQuickSwitcher();
+    else this.closeQuickSwitcher();
+  }
+
+  async openQuickSwitcher() {
+    if (!this.quickSwitcher) return;
+    this.quickReturnFocus = document.activeElement;
+    this.quickSwitcherInput.value = '';
+    this.quickIndex = 0;
+    const recent = window.desktop ? await window.desktop.recentFiles().catch(() => []) : getRecentFiles();
+    const openPaths = new Set(this.tabs.map(t => pathKey(t.filePath)).filter(Boolean));
+    this.quickSource = [
+      ...this.tabs.map(tab => ({ kind: 'tab', id: tab.id, name: tab.name, type: tab.type, tag: 'Open' })),
+      ...recent
+        .filter(item => !item.missing && (!item.path || !openPaths.has(pathKey(item.path))))
+        .map(item => ({ kind: 'recent', id: item.id, name: item.name, type: item.type || detectFileType(item.name), tag: 'Recent' }))
+    ];
+    this.renderQuickSwitcherItems();
+    this.quickSwitcher.hidden = false;
+    this.quickSwitcherInput.focus();
+  }
+
+  closeQuickSwitcher() {
+    if (!this.quickSwitcher || this.quickSwitcher.hidden) return;
+    this.quickSwitcher.hidden = true;
+    this.quickReturnFocus?.focus?.();
+  }
+
+  renderQuickSwitcherItems() {
+    const query = this.quickSwitcherInput.value.trim().toLowerCase();
+    this.quickItems = (this.quickSource || []).filter(item => !query || item.name.toLowerCase().includes(query));
+    this.quickSwitcherList.replaceChildren();
+    if (!this.quickItems.length) {
+      this.quickSwitcherList.innerHTML = '<div class="quick-switcher-empty">No matching tabs or recent files</div>';
+      return;
+    }
+    this.quickItems.forEach((item, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `quick-switcher-item${index === this.quickIndex ? ' active' : ''}`;
+      btn.setAttribute('role', 'option');
+      btn.innerHTML = `<span aria-hidden="true">${getFileTypeIcon(item.type)}</span><span class="quick-switcher-name">${escapeHtml(item.name)}</span><span class="quick-switcher-tag">${item.tag}</span>`;
+      btn.onclick = () => this.selectQuickItem(item);
+      this.quickSwitcherList.appendChild(btn);
+    });
+  }
+
+  highlightQuickItem() {
+    const items = this.quickSwitcherList.querySelectorAll('.quick-switcher-item');
+    items.forEach((el, index) => el.classList.toggle('active', index === this.quickIndex));
+    items[this.quickIndex]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  selectQuickItem(item) {
+    this.closeQuickSwitcher();
+    if (item.kind === 'tab') this.activateTab(item.id);
+    else if (window.desktop && item.id) window.desktop.openRecent(item.id);
+    else this.openFilePicker();
   }
 }
 
