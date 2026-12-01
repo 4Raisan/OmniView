@@ -9,6 +9,7 @@ function releaseMedia(token) {
   mediaStreams.delete(token);
 }
 const MEDIA_EXTENSIONS = /\.(mp4|webm|ogv|mp3|wav|ogg|m4a|flac)$/i;
+const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|svg|webp|bmp|ico|avif)$/i;
 protocol.registerSchemesAsPrivileged([{ scheme: 'viewer-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -116,21 +117,26 @@ async function openPaths(paths) {
       const stat = await fs.stat(filePath);
       if (!stat.isFile()) continue;
       const isMedia = MEDIA_EXTENSIONS.test(filePath);
+      const isImage = IMAGE_EXTENSIONS.test(filePath);
       if (!isMedia && stat.size > MAX_FILE_SIZE) throw new Error('Documents larger than 256 MB are not supported.');
       const resolved = path.resolve(filePath);
       const existing = recentFiles.find(item => pathKey(item.path) === pathKey(resolved));
       recentFiles = [{ id: existing?.id || randomUUID(), path: resolved, name: path.basename(resolved), size: stat.size },
         ...recentFiles.filter(item => pathKey(item.path) !== pathKey(resolved))].slice(0, 25);
-      if (isMedia) {
+      if (isMedia || isImage) {
         const mediaToken = randomUUID(); mediaFiles.set(mediaToken, resolved);
-        window.webContents.send('open-media', { name: path.basename(resolved), size: stat.size, filePath: resolved, mediaToken, url: `viewer-media://${mediaToken}/media` });
+        window.webContents.send(isMedia ? 'open-media' : 'open-image', {
+          name: path.basename(resolved), size: stat.size, filePath: resolved, mediaToken,
+          url: `viewer-media://${mediaToken}/${isMedia ? 'media' : 'image'}`
+        });
         continue;
       }
       const bytes = await fs.readFile(filePath);
       const editToken = bytes.length <= 2 * 1024 * 1024 ? randomUUID() : null;
-      if (editToken) editFiles.set(editToken, { path: resolved, hash: digest(bytes) });
+      const hash = editToken ? digest(bytes) : null;
+      if (editToken) editFiles.set(editToken, { path: resolved, hash });
       const record = editToken ? await readDraft(resolved) : null;
-      const draft = record ? { text: record.text, savedAt: record.savedAt, stale: record.baseHash !== digest(bytes) } : null;
+      const draft = record ? { text: record.text, savedAt: record.savedAt, stale: record.baseHash !== hash } : null;
       window.webContents.send('open-file', { name: path.basename(filePath), bytes, filePath: resolved, editToken, draft });
     } catch (error) {
       dialog.showErrorBox('Could not open file', `${path.basename(filePath)}: ${error.message}`);
@@ -154,7 +160,7 @@ function createWindow() {
       title: 'OmniView', icon: path.join(__dirname, '..', 'resources', 'app-icon.png'), backgroundColor: '#18181b',
       titleBarStyle: 'hidden',
       ...(isMac ? { titleBarOverlay: true, trafficLightPosition: { x: 12, y: 10 } } : { titleBarOverlay: { color: '#18181b', symbolColor: '#f4f4f5', height: 36 } }),
-      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
     });
     mainWindow.setMenuBarVisibility(false);
     mainWindow.on('page-title-updated', event => { event.preventDefault(); mainWindow.setTitle('OmniView'); });
@@ -228,7 +234,12 @@ else {
           end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
           if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
         }
-        const mime = { '.wav':'audio/wav', '.mp3':'audio/mpeg', '.mp4':'video/mp4', '.webm':'video/webm', '.ogv':'video/ogg', '.ogg':'audio/ogg', '.m4a':'audio/mp4', '.flac':'audio/flac' }[path.extname(target).toLowerCase()];
+        const mime = {
+          '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm',
+          '.ogv': 'video/ogg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac',
+          '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+          '.svg': 'image/svg+xml', '.webp': 'image/webp', '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif'
+        }[path.extname(target).toLowerCase()];
         const headers = { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1) };
         if (range) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
         if (request.method === 'HEAD') return new Response(null, { status: range ? 206 : 200, headers });

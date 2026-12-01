@@ -269,6 +269,12 @@ class OmniViewApp {
       this.createTab({ name, size, type: FILE_TYPES.MEDIA, data: url, filePath, mediaToken });
       this.renderRecentFiles();
     });
+    window.desktop?.onImage(async ({ name, size, filePath, mediaToken, url }) => {
+      const existing = this.tabs.find(tab => pathKey(tab.filePath) === pathKey(filePath));
+      if (existing && !await this.closeTab(existing.id)) return;
+      this.createTab({ name, size, type: FILE_TYPES.IMAGE, data: url, filePath, mediaToken });
+      this.renderRecentFiles();
+    });
     window.desktop?.onRequestClose(async () => {
       for (const tab of this.tabs) if (tab.viewer?.editor && !await tab.viewer.editor.canClose()) { window.desktop.cancelClose(); return; }
       this.releaseDrafts();

@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('desktop', {
   releaseEditFile: token => ipcRenderer.send('release-edit-file', token),
   releaseMedia: token => ipcRenderer.send('release-media', token),
   onMedia: callback => ipcRenderer.on('open-media', (_event, file) => callback(file)),
+  onImage: callback => ipcRenderer.on('open-image', (_event, file) => callback(file)),
   allowClose: () => ipcRenderer.send('allow-close'),
   cancelClose: () => ipcRenderer.send('cancel-close'),
   onRequestClose: callback => ipcRenderer.on('request-close', () => callback()),

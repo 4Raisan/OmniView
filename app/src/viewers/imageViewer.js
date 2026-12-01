@@ -14,10 +14,17 @@ export class ImageViewer {
     this.isDragging = false;
     this.dragStartX = 0;
     this.dragStartY = 0;
+    this.img = null;
+    this.dataUrl = '';
+    this.suspended = false;
+    this.initialized = false;
   }
 
   async render(dataUrl, filename = 'image.png') {
     this.filename = filename;
+    this.dataUrl = dataUrl;
+    this.suspended = false;
+    this.initialized = false;
     this.zoom = 1;
     this.rotation = 0;
     this.panX = 0;
@@ -26,13 +33,16 @@ export class ImageViewer {
     this.container.innerHTML = `
       <div class="image-viewer-container">
         <div class="image-stage">
-          <img class="viewer-img" src="${dataUrl}" alt="${escapeHtml(filename)}" draggable="false" />
+          <img class="viewer-img" decoding="async" src="${dataUrl}" alt="${escapeHtml(filename)}" draggable="false" />
         </div>
       </div>
     `;
 
     const img = this.container.querySelector('.viewer-img');
+    this.img = img;
     img.onload = () => {
+      if (this.initialized) return;
+      this.initialized = true;
       this.imgWidth = img.naturalWidth;
       this.imgHeight = img.naturalHeight;
       this.fitToScreen();
@@ -40,8 +50,34 @@ export class ImageViewer {
       this.setupPanAndZoom();
     };
     img.onerror = () => {
+      if (this.suspended) return;
       this.container.innerHTML = '<div class="viewer-error"><h3>Could not decode image</h3><p>The file may be damaged or unsupported.</p></div>';
     };
+  }
+
+  suspend() {
+    if (!this.img || this.suspended) return;
+    this.suspended = true;
+    this.img.removeAttribute('src');
+  }
+
+  resume() {
+    if (!this.img || !this.suspended) return;
+    this.suspended = false;
+    this.img.src = this.dataUrl;
+    this.updateTransform();
+  }
+
+  destroy() {
+    if (this.img) {
+      this.img.onload = null;
+      this.img.onerror = null;
+      this.img.removeAttribute('src');
+      this.img = null;
+    }
+    this.dataUrl = '';
+    this.container.replaceChildren();
+    this.toolbarContainer.replaceChildren();
   }
 
   renderToolbar() {
