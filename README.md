@@ -11,24 +11,24 @@
 
 ## Download
 
-**Version 1.13.0 · [All downloads and checksums](https://github.com/4Raisan/OmniView/releases/latest)**
+**Version 1.14.0 · [All downloads and checksums](https://github.com/4Raisan/OmniView/releases/latest)**
 
-- **Windows x64:** [Installer](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-Setup-1.13.0-x64.exe) or [portable](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-Portable-1.13.0-x64.exe).
-- **Linux x64:** [AppImage](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-1.13.0-linux-x86_64.AppImage) or [Debian package](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-1.13.0-linux-amd64.deb).
-- **macOS:** [Apple Silicon](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-1.13.0-mac-arm64.dmg) or [Intel](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-1.13.0-mac-x64.dmg).
+- **Windows x64:** [Installer](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-Setup-1.14.0-x64.exe) or [portable](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-Portable-1.14.0-x64.exe).
+- **Linux x64:** [AppImage](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-1.14.0-linux-x86_64.AppImage) or [Debian package](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-1.14.0-linux-amd64.deb).
+- **macOS:** [Apple Silicon](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-1.14.0-mac-arm64.dmg) or [Intel](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-1.14.0-mac-x64.dmg).
 
-**Source:** [Complete project ZIP](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/OmniView-1.13.0-source.zip) · [SHA256 checksums](https://github.com/4Raisan/OmniView/releases/download/v1.13.0/SHA256SUMS.txt).
+**Source:** [Complete project ZIP](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/OmniView-1.14.0-source.zip) · [SHA256 checksums](https://github.com/4Raisan/OmniView/releases/download/v1.14.0/SHA256SUMS.txt).
 
 Choose PDF defaults through your OS's **Open with** settings. Windows builds are unsigned; Mac builds use ad-hoc signing and are not notarized. See [installation notes](docs/DEVELOPMENT.md).
 
 ## What it does
 
-- Open PDFs, Word documents, slides, spreadsheets, images, media, and ZIP archives locally.
+- Open PDFs, Word documents (`.docx`, `.doc`, `.rtf`, `.odt`), PowerPoint slides, spreadsheets (`.xlsx`, `.xlsm`, `.xlsb`, `.csv`, `.ods`), images, media (`.mp4`, `.mov`, `.mp3`, `.opus`, `.flac`), code/config files, and archives (`.zip`, `.epub`, `.cbz`, `.jar`, `.apk`) locally.
 - Search and copy PDF text, including in password-protected PDFs after unlocking them.
 - Edit UTF-8 text and Markdown up to 2 MB with a live preview and crash recovery.
-- Switch spreadsheet sheets, filter rows, and export a sheet to CSV.
-- Browse with keyboard-friendly tabs, drag and drop, themes, and recent files.
-- Search large text files, adjust media playback speed, and filter or extract ZIP entries.
+- Switch spreadsheet sheets, sort columns, filter rows, and export a sheet to CSV.
+- Browse with a full slide-in/out sidebar, `Ctrl+K` quick switcher, keyboard-friendly tabs, drag and drop, themes, and recent files.
+- Search large text files, adjust media playback speed, filter or extract ZIP entries, and check version/updates, Star, or Discussions from the bottom status bar.
 
 See the [editing guide](docs/EDITING.md) and [changelog](CHANGELOG.md) for more detail.
 
