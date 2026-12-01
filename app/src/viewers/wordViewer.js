@@ -1,4 +1,4 @@
-import { escapeHtml, sanitizeRenderedDocument } from '../utils/safeHtml.js';
+import { escapeHtml, sanitizeRenderedElement } from '../utils/safeHtml.js';
 import * as docx from 'docx-preview';
 import { icons } from '../icons.js';
 
@@ -10,6 +10,7 @@ export class WordViewer {
     this.viewMode = 'paged'; // 'paged' or 'fluid'
     this.docBody = null;
     this.headings = [];
+    this.blobUrls = [];
   }
 
   async render(arrayBuffer, filename = 'document.docx') {
@@ -37,12 +38,13 @@ export class WordViewer {
 
       await docx.renderAsync(arrayBuffer, targetEl, null, {
         className: 'docx-rendered', inWrapper: true,
-        ignoreWidth: false, ignoreHeight: false, breakPages: true, useBase64URL: true
+        ignoreWidth: false, ignoreHeight: false, breakPages: true, useBase64URL: false
       });
 
-      // The document supplied this HTML; strip active content before it stays in the DOM.
-      targetEl.innerHTML = sanitizeRenderedDocument(targetEl.innerHTML);
+      // The document supplied this HTML; strip active content in place before it stays in the DOM.
+      sanitizeRenderedElement(targetEl);
       targetEl.querySelectorAll('a').forEach(anchor => { anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; });
+      this.blobUrls = [...targetEl.querySelectorAll('img[src^="blob:"]')].map(img => img.getAttribute('src'));
 
       this.extractHeadings(targetEl);
       this.renderToolbar();
@@ -180,5 +182,14 @@ export class WordViewer {
     if (display) {
       display.textContent = `${this.zoom}%`;
     }
+  }
+
+  destroy() {
+    for (const url of this.blobUrls) URL.revokeObjectURL(url);
+    this.blobUrls = [];
+    this.headings = [];
+    this.docBody = null;
+    this.container.replaceChildren();
+    this.toolbarContainer.replaceChildren();
   }
 }

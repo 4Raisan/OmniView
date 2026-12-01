@@ -925,6 +925,19 @@ body {
   text-align: center;
 }
 
+.excel-col-header.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.excel-col-header.sortable:hover {
+  color: var(--text-primary);
+}
+
+.excel-col-header.sorted {
+  color: var(--accent-color);
+}
+
 .excel-row-header {
   background: var(--bg-tertiary);
   color: var(--text-secondary);

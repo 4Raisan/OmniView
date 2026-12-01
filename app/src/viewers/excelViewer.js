@@ -14,10 +14,14 @@ export class ExcelViewer {
     this.toolbarContainer = toolbarContainer;
     this.workbook = null;
     this.currentSheetName = '';
-    this.sheetData = [];
-    this.sheetTypes = [];
-    this.filteredData = [];
-    this.filteredTypes = [];
+    this.startRow = 0;
+    this.startCol = 0;
+    this.totalRows = 0;
+    this.maxCols = 0;
+    this.rowCache = new Map();
+    this.rowOrder = null;
+    this.sortCol = -1;
+    this.sortDir = 0;
     this.truncated = false;
     this.currentPage = 1;
     this.pageSize = 150;
@@ -32,7 +36,14 @@ export class ExcelViewer {
     await new Promise(r => setTimeout(r, 10));
 
     try {
-      this.workbook = XLSX.read(arrayBuffer, { type: 'array', cellFormula: true, cellDates: true, cellNF: true });
+      this.workbook = XLSX.read(arrayBuffer, {
+        type: 'array',
+        cellFormula: false,
+        cellHTML: false,
+        cellStyles: false,
+        cellDates: true,
+        cellNF: true
+      });
       if (!this.workbook.SheetNames.length) {
         throw new Error('Workbook contains no sheets.');
       }
@@ -53,55 +64,125 @@ export class ExcelViewer {
 
   loadCurrentSheet() {
     const sheet = this.workbook.Sheets[this.currentSheetName];
+    this.rowCache.clear();
+    this.sortCol = -1;
+    this.sortDir = 0;
     if (!sheet || !sheet['!ref']) {
-      this.sheetData = [];
-      this.sheetTypes = [];
+      this.startRow = 0;
+      this.startCol = 0;
+      this.totalRows = 0;
+      this.maxCols = 0;
       this.truncated = false;
       this.currentPage = 1;
-      this.applySearchFilter();
+      this.rowOrder = null;
       return;
     }
 
     const range = XLSX.utils.decode_range(sheet['!ref']);
     const lastRow = Math.min(range.e.r, range.s.r + MAX_SHEET_ROWS - 1);
     const lastColumn = Math.min(range.e.c, range.s.c + MAX_SHEET_COLUMNS - 1);
+    this.startRow = range.s.r;
+    this.startCol = range.s.c;
+    this.totalRows = Math.max(0, lastRow - range.s.r + 1);
+    this.maxCols = Math.max(1, lastColumn - range.s.c + 1);
     this.truncated = lastRow < range.e.r || lastColumn < range.e.c;
-    const rows = [];
-    const types = [];
-    for (let r = range.s.r; r <= lastRow; r++) {
-      const row = [];
-      const typeRow = [];
-      for (let c = range.s.c; c <= lastColumn; c++) {
-        const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-        // format_cell applies the workbook's own number format and date style;
-        // textContent on a raw Date would print "Mon Oct 13 2026 00:00:00 GMT+...".
-        row.push(cell ? XLSX.utils.format_cell(cell) : '');
-        typeRow.push(cell?.t === 'n');
-      }
-      rows.push(row);
-      types.push(typeRow);
-    }
-    this.sheetData = rows;
-    this.sheetTypes = types;
     this.currentPage = 1;
     this.applySearchFilter();
   }
 
+  formatRow(rowOffset) {
+    const sheet = this.workbook?.Sheets[this.currentSheetName];
+    const values = new Array(this.maxCols);
+    const numeric = new Array(this.maxCols);
+    const r = this.startRow + rowOffset;
+    for (let c = 0; c < this.maxCols; c++) {
+      const cell = sheet?.[XLSX.utils.encode_cell({ r, c: this.startCol + c })];
+      // format_cell applies the workbook's own number format and date style;
+      // textContent on a raw Date would print "Mon Oct 13 2026 00:00:00 GMT+...".
+      values[c] = cell ? XLSX.utils.format_cell(cell) : '';
+      numeric[c] = cell?.t === 'n';
+    }
+    return { values, numeric };
+  }
+
+  getRow(rowOffset) {
+    let entry = this.rowCache.get(rowOffset);
+    if (!entry) {
+      entry = this.formatRow(rowOffset);
+      if (this.rowCache.size >= 2000) {
+        this.rowCache.delete(this.rowCache.keys().next().value);
+      }
+      this.rowCache.set(rowOffset, entry);
+    }
+    return entry;
+  }
+
+  filteredCount() {
+    return this.rowOrder ? this.rowOrder.length : this.totalRows;
+  }
+
+  rowIndexAt(displayIndex) {
+    return this.rowOrder ? this.rowOrder[displayIndex] : displayIndex;
+  }
+
   applySearchFilter() {
     const query = this.searchQuery.trim().toLowerCase();
-    if (!query) {
-      this.filteredData = this.sheetData;
-      this.filteredTypes = this.sheetTypes;
+    if (!query && this.sortCol < 0) {
+      this.rowOrder = null;
       return;
     }
-    this.filteredData = [];
-    this.filteredTypes = [];
-    for (let index = 0; index < this.sheetData.length; index++) {
-      if (this.sheetData[index].some(cell => String(cell).toLowerCase().includes(query))) {
-        this.filteredData.push(this.sheetData[index]);
-        this.filteredTypes.push(this.sheetTypes[index]);
+
+    let indices;
+    if (!query) {
+      indices = Array.from({ length: this.totalRows }, (_, index) => index);
+    } else {
+      indices = [];
+      for (let index = 0; index < this.totalRows; index++) {
+        const row = this.getRow(index);
+        if (row.values.some(cell => String(cell).toLowerCase().includes(query))) {
+          indices.push(index);
+        }
       }
     }
+
+    if (this.sortCol >= 0 && this.sortDir !== 0) {
+      const sheet = this.workbook?.Sheets[this.currentSheetName];
+      const col = this.sortCol;
+      const dir = this.sortDir;
+      const sortKey = rowOffset => {
+        const cell = sheet?.[XLSX.utils.encode_cell({ r: this.startRow + rowOffset, c: this.startCol + col })];
+        if (!cell) return '';
+        if (cell.t === 'n' && typeof cell.v === 'number') return cell.v;
+        if (cell.v instanceof Date) return cell.v.getTime();
+        return this.getRow(rowOffset).values[col] || '';
+      };
+      indices.sort((a, b) => {
+        const va = sortKey(a);
+        const vb = sortKey(b);
+        if (va === '' && vb === '') return 0;
+        if (va === '') return 1;
+        if (vb === '') return -1;
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+        return String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+
+    this.rowOrder = indices;
+  }
+
+  toggleSort(colIndex) {
+    if (this.sortCol !== colIndex) {
+      this.sortCol = colIndex;
+      this.sortDir = 1;
+    } else if (this.sortDir === 1) {
+      this.sortDir = -1;
+    } else {
+      this.sortCol = -1;
+      this.sortDir = 0;
+    }
+    this.currentPage = 1;
+    this.applySearchFilter();
+    this.renderGrid();
   }
 
   renderUI() {
@@ -151,7 +232,10 @@ export class ExcelViewer {
         this.applySearchFilter();
         this.renderGrid();
         const badge = this.toolbarContainer.querySelector('.excel-row-count');
-        if (badge) badge.textContent = `${this.filteredData.length} / ${this.sheetData.length} rows`;
+        if (badge) {
+          const showing = this.filteredCount();
+          badge.textContent = `${showing}${showing !== this.totalRows ? ` / ${this.totalRows}` : ''} rows`;
+        }
       }, 150);
     };
 
@@ -168,8 +252,8 @@ export class ExcelViewer {
     toolbar.appendChild(searchWrapper);
 
     // Stats badge
-    const totalRows = this.sheetData.length;
-    const showingRows = this.filteredData.length;
+    const totalRows = this.totalRows;
+    const showingRows = this.filteredCount();
     const statsBadge = document.createElement('div');
     statsBadge.className = 'toolbar-badge excel-row-count';
     statsBadge.textContent = `${showingRows}${showingRows !== totalRows ? ` / ${totalRows}` : ''} rows`;
@@ -212,7 +296,8 @@ export class ExcelViewer {
     const wrapper = document.createElement('div');
     wrapper.className = 'excel-viewer-container';
 
-    if (!this.filteredData || this.filteredData.length === 0) {
+    const showingCount = this.filteredCount();
+    if (!showingCount) {
       wrapper.innerHTML = `
         <div class="empty-sheet-msg">
           <p>${this.searchQuery ? 'No rows match your filter.' : 'This sheet is empty.'}</p>
@@ -222,20 +307,12 @@ export class ExcelViewer {
       return;
     }
 
-    // Determine max columns
-    let maxCols = 0;
-    for (let i = 0; i < this.filteredData.length; i++) {
-      if (this.filteredData[i] && this.filteredData[i].length > maxCols) {
-        maxCols = this.filteredData[i].length;
-      }
-    }
-    maxCols = Math.max(maxCols, 1);
+    const maxCols = Math.max(this.maxCols, 1);
 
     // Pagination slice
-    const totalPages = Math.ceil(this.filteredData.length / this.pageSize);
+    const totalPages = Math.ceil(showingCount / this.pageSize);
     const startIdx = (this.currentPage - 1) * this.pageSize;
-    const endIdx = Math.min(startIdx + this.pageSize, this.filteredData.length);
-    const pageRows = this.filteredData.slice(startIdx, endIdx);
+    const endIdx = Math.min(startIdx + this.pageSize, showingCount);
 
     // Table
     const tableWrap = document.createElement('div');
@@ -256,8 +333,13 @@ export class ExcelViewer {
 
     for (let c = 0; c < maxCols; c++) {
       const th = document.createElement('th');
-      th.className = 'excel-col-header';
-      th.textContent = this.getColumnLetter(c);
+      th.className = 'excel-col-header sortable';
+      const sorted = this.sortCol === c && this.sortDir !== 0;
+      const indicator = sorted ? (this.sortDir === 1 ? ' ▲' : ' ▼') : '';
+      th.textContent = `${this.getColumnLetter(c)}${indicator}`;
+      th.title = 'Click to sort column';
+      if (sorted) th.classList.add('sorted');
+      th.onclick = () => this.toggleSort(c);
       headerRow.appendChild(th);
     }
     thead.appendChild(headerRow);
@@ -265,25 +347,25 @@ export class ExcelViewer {
 
     // Table body
     const tbody = document.createElement('tbody');
-    pageRows.forEach((row, rowOffset) => {
-      const actualRowIndex = startIdx + rowOffset + 1;
+    for (let displayIdx = startIdx; displayIdx < endIdx; displayIdx++) {
+      const sheetRowOffset = this.rowIndexAt(displayIdx);
+      const { values, numeric } = this.getRow(sheetRowOffset);
       const tr = document.createElement('tr');
 
       // Row number header
       const rowHeader = document.createElement('th');
       rowHeader.className = 'excel-row-header';
-      rowHeader.textContent = actualRowIndex;
+      rowHeader.textContent = displayIdx + 1;
       tr.appendChild(rowHeader);
 
       for (let c = 0; c < maxCols; c++) {
         const td = document.createElement('td');
-        const val = row && row[c] !== undefined ? row[c] : '';
-        td.textContent = val;
-        if (this.filteredTypes[startIdx + rowOffset]?.[c]) td.classList.add('num-cell');
+        td.textContent = values[c] !== undefined ? values[c] : '';
+        if (numeric[c]) td.classList.add('num-cell');
         tr.appendChild(td);
       }
       tbody.appendChild(tr);
-    });
+    }
     table.appendChild(tbody);
     tableWrap.appendChild(table);
     wrapper.appendChild(tableWrap);
@@ -294,7 +376,7 @@ export class ExcelViewer {
       footer.className = 'excel-pagination';
       footer.innerHTML = `
         <button class="btn-icon" ${this.currentPage <= 1 ? 'disabled' : ''} id="prev-page">${icons.chevronLeft}</button>
-        <span>Page <strong>${this.currentPage}</strong> of <strong>${totalPages}</strong> (${this.filteredData.length} total rows)</span>
+        <span>Page <strong>${this.currentPage}</strong> of <strong>${totalPages}</strong> (${showingCount} total rows)</span>
         <button class="btn-icon" ${this.currentPage >= totalPages ? 'disabled' : ''} id="next-page">${icons.chevronRight}</button>
       `;
 
@@ -329,9 +411,13 @@ export class ExcelViewer {
   }
 
   copyTable() {
-    if (!this.filteredData.length) return;
-    const tsv = this.filteredData.map(row => row.join('\t')).join('\n');
-    navigator.clipboard.writeText(tsv).then(() => {
+    const count = this.filteredCount();
+    if (!count) return;
+    const lines = [];
+    for (let i = 0; i < count; i++) {
+      lines.push(this.getRow(this.rowIndexAt(i)).values.join('\t'));
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
       this.showToast('Table copied to clipboard!');
     });
   }
@@ -353,13 +439,25 @@ export class ExcelViewer {
     setTimeout(() => toast.remove(), 2500);
   }
 
+  suspend() {
+    clearTimeout(this.searchTimer);
+    this.rowCache.clear();
+    this.container.replaceChildren();
+  }
+
+  resume() {
+    if (!this.container.childElementCount && this.workbook) {
+      this.renderGrid();
+    }
+  }
+
   destroy() {
     clearTimeout(this.searchTimer);
     this.workbook = null;
-    this.sheetData = [];
-    this.sheetTypes = [];
-    this.filteredData = [];
-    this.filteredTypes = [];
+    this.rowCache.clear();
+    this.rowOrder = null;
+    this.totalRows = 0;
+    this.maxCols = 0;
     this.container.replaceChildren();
     this.toolbarContainer.replaceChildren();
   }

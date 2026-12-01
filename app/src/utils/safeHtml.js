@@ -22,3 +22,11 @@ export function sanitizeRenderedDocument(html) {
     ALLOW_DATA_ATTR: false
   });
 }
+
+export function sanitizeRenderedElement(element) {
+  return DOMPurify.sanitize(element, {
+    IN_PLACE: true,
+    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'link', 'meta', 'base'],
+    ALLOW_DATA_ATTR: false
+  });
+}
