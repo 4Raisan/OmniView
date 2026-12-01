@@ -71,8 +71,10 @@ export class CodeViewer {
     this.filename = filename;
     this.rawText = typeof text === 'string' ? text : new TextDecoder().decode(text);
     const ext = getFileExtension(filename);
-    this.language = await loadCodeLanguage(ext);
-    this.isJson = ext === 'json' || this.rawText.trim().startsWith('{') || this.rawText.trim().startsWith('[');
+    const base = (filename.split(/[/\\]/).pop() || '').toLowerCase();
+    const langHint = ext || (base.startsWith('.') ? base.slice(1) : base);
+    this.language = await loadCodeLanguage(langHint);
+    this.isJson = ext === 'json' || ext === 'jsonl' || ext === 'ndjson' || this.rawText.trim().startsWith('{') || this.rawText.trim().startsWith('[');
 
     this.renderToolbar();
     this.renderContent();

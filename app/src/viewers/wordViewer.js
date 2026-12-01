@@ -22,8 +22,18 @@ export class WordViewer {
 
     try {
       this.legacy = /\.doc$/i.test(filename);
+      this.rtf = /\.rtf$/i.test(filename);
+      this.odt = /\.odt$/i.test(filename);
       if (this.legacy) {
         await this.renderLegacy(arrayBuffer);
+        return;
+      }
+      if (this.rtf) {
+        await this.renderRtf(arrayBuffer);
+        return;
+      }
+      if (this.odt) {
+        await this.renderOdt(arrayBuffer);
         return;
       }
       this.container.innerHTML = `
@@ -78,6 +88,53 @@ export class WordViewer {
     this.updateZoom();
   }
 
+  async renderRtf(arrayBuffer) {
+    const { parseRtf } = await import('../utils/rtfParser.js');
+    const text = parseRtf(arrayBuffer);
+    this.container.innerHTML = '<div class="word-viewer-wrapper fluid"><div class="word-canvas-scale"><article class="legacy-doc-content"></article></div></div>';
+    const target = this.container.querySelector('.legacy-doc-content');
+    const notice = document.createElement('p');
+    notice.className = 'legacy-doc-notice';
+    notice.textContent = 'RTF · Text view. Embedded images and rich page layout are not shown.';
+    const body = document.createElement('pre');
+    body.textContent = text || '(Empty RTF document)';
+    target.append(notice, body);
+    this.renderToolbar();
+    this.updateZoom();
+  }
+
+  async renderOdt(arrayBuffer) {
+    const { default: JSZip } = await import('jszip');
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const xmlFile = zip.file('content.xml');
+    if (!xmlFile) throw new Error('ODT content.xml not found.');
+    const xmlText = await xmlFile.async('string');
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    const blocks = doc.querySelectorAll('h, p');
+    this.container.innerHTML = '<div class="word-viewer-wrapper fluid"><div class="word-canvas-scale"><article class="legacy-doc-content"></article></div></div>';
+    const target = this.container.querySelector('.legacy-doc-content');
+    const notice = document.createElement('p');
+    notice.className = 'legacy-doc-notice';
+    notice.textContent = 'ODT · Text view. Tables, images and original page layout are not shown.';
+    target.append(notice);
+    for (const node of blocks) {
+      const value = node.textContent;
+      if (!value || !value.trim()) continue;
+      if (node.localName === 'h') {
+        const heading = document.createElement('h2');
+        heading.textContent = value;
+        target.append(heading);
+      } else {
+        const para = document.createElement('p');
+        para.style.marginBottom = '10px';
+        para.textContent = value;
+        target.append(para);
+      }
+    }
+    this.renderToolbar();
+    this.updateZoom();
+  }
+
   extractHeadings(rootEl) {
     this.headings = [];
     const elements = rootEl.querySelectorAll('h1, h2, h3, h4, .docx_heading1, .docx_heading2, .docx_heading3');
@@ -127,9 +184,12 @@ export class WordViewer {
       }
       this.renderToolbar();
     };
-    if (!this.legacy) toolbar.appendChild(modeSwitch);
+    if (!this.legacy && !this.rtf && !this.odt) toolbar.appendChild(modeSwitch);
     else {
-      const badge = document.createElement('span'); badge.className = 'toolbar-badge'; badge.textContent = 'DOC · Text view'; toolbar.append(badge);
+      const badge = document.createElement('span');
+      badge.className = 'toolbar-badge';
+      badge.textContent = this.rtf ? 'RTF · Text view' : this.odt ? 'ODT · Text view' : 'DOC · Text view';
+      toolbar.append(badge);
     }
 
     // Zoom controls

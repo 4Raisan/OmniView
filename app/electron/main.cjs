@@ -8,7 +8,7 @@ function releaseMedia(token) {
   for (const stream of mediaStreams.get(token) || []) stream.destroy();
   mediaStreams.delete(token);
 }
-const MEDIA_EXTENSIONS = /\.(mp4|webm|ogv|mp3|wav|ogg|m4a|flac)$/i;
+const MEDIA_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv|mp3|wav|ogg|opus|m4a|aac|flac)$/i;
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|svg|webp|bmp|ico|avif)$/i;
 protocol.registerSchemesAsPrivileged([{ scheme: 'viewer-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 const fs = require('node:fs/promises');
@@ -235,8 +235,9 @@ else {
           if (start > end || start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
         }
         const mime = {
-          '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm',
-          '.ogv': 'video/ogg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac',
+          '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.m4v': 'video/mp4',
+          '.mov': 'video/quicktime', '.webm': 'video/webm', '.ogv': 'video/ogg', '.ogg': 'audio/ogg',
+          '.opus': 'audio/opus', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac',
           '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
           '.svg': 'image/svg+xml', '.webp': 'image/webp', '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif'
         }[path.extname(target).toLowerCase()];

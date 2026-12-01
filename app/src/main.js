@@ -401,7 +401,6 @@ class OmniViewApp {
 
     try {
       if (file.size > MAX_DOCUMENT_BYTES) throw new Error('Files larger than 256 MB are not supported.');
-      if (/\.rtf$/i.test(file.name)) throw new Error('Please convert RTF to DOCX using Word or LibreOffice.');
       if (/\.doc$/i.test(file.name) && file.size > 32 * 1024 * 1024) throw new Error('Legacy DOC viewing is limited to 32 MB.');
       if (type === FILE_TYPES.UNKNOWN) {
         const header = rawBytes ? rawBytes.subarray(0, SNIFF_BYTES) : new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());

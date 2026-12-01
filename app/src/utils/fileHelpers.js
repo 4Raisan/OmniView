@@ -112,15 +112,21 @@ export function describeUnsupported(header, filename) {
 const EXTENSION_MAP = {
   // Spreadsheets
   xlsx: FILE_TYPES.EXCEL,
+  xlsm: FILE_TYPES.EXCEL,
+  xlsb: FILE_TYPES.EXCEL,
+  xltx: FILE_TYPES.EXCEL,
+  xltm: FILE_TYPES.EXCEL,
   xls: FILE_TYPES.EXCEL,
   csv: FILE_TYPES.EXCEL,
   tsv: FILE_TYPES.EXCEL,
   ods: FILE_TYPES.EXCEL,
+  numbers: FILE_TYPES.EXCEL,
 
   // Word docs
   docx: FILE_TYPES.WORD,
   doc: FILE_TYPES.WORD,
   rtf: FILE_TYPES.WORD,
+  odt: FILE_TYPES.WORD,
 
   // Presentations
   pptx: FILE_TYPES.PRESENTATION,
@@ -151,26 +157,43 @@ const EXTENSION_MAP = {
 
   // Audio / Video
   mp4: FILE_TYPES.MEDIA,
+  m4v: FILE_TYPES.MEDIA,
+  mov: FILE_TYPES.MEDIA,
   webm: FILE_TYPES.MEDIA,
   ogv: FILE_TYPES.MEDIA,
   mp3: FILE_TYPES.MEDIA,
   wav: FILE_TYPES.MEDIA,
   ogg: FILE_TYPES.MEDIA,
+  opus: FILE_TYPES.MEDIA,
   m4a: FILE_TYPES.MEDIA,
+  aac: FILE_TYPES.MEDIA,
   flac: FILE_TYPES.MEDIA,
 
   // Archives
   zip: FILE_TYPES.ZIP,
+  jar: FILE_TYPES.ZIP,
+  war: FILE_TYPES.ZIP,
+  apk: FILE_TYPES.ZIP,
+  whl: FILE_TYPES.ZIP,
+  xpi: FILE_TYPES.ZIP,
+  vsix: FILE_TYPES.ZIP,
+  cbz: FILE_TYPES.ZIP,
+  epub: FILE_TYPES.ZIP,
 
   // Code / Text
   txt: FILE_TYPES.CODE,
   json: FILE_TYPES.CODE,
+  jsonl: FILE_TYPES.CODE,
+  ndjson: FILE_TYPES.CODE,
   js: FILE_TYPES.CODE,
   mjs: FILE_TYPES.CODE,
   cjs: FILE_TYPES.CODE,
   jsx: FILE_TYPES.CODE,
   ts: FILE_TYPES.CODE,
   tsx: FILE_TYPES.CODE,
+  vue: FILE_TYPES.CODE,
+  svelte: FILE_TYPES.CODE,
+  astro: FILE_TYPES.CODE,
   py: FILE_TYPES.CODE,
   html: FILE_TYPES.CODE,
   htm: FILE_TYPES.CODE,
@@ -183,6 +206,7 @@ const EXTENSION_MAP = {
   sql: FILE_TYPES.CODE,
   sh: FILE_TYPES.CODE,
   bash: FILE_TYPES.CODE,
+  zsh: FILE_TYPES.CODE,
   bat: FILE_TYPES.CODE,
   cmd: FILE_TYPES.CODE,
   ps1: FILE_TYPES.CODE,
@@ -194,25 +218,60 @@ const EXTENSION_MAP = {
   java: FILE_TYPES.CODE,
   kt: FILE_TYPES.CODE,
   rs: FILE_TYPES.CODE,
+  zig: FILE_TYPES.CODE,
   go: FILE_TYPES.CODE,
   php: FILE_TYPES.CODE,
   rb: FILE_TYPES.CODE,
   lua: FILE_TYPES.CODE,
+  dart: FILE_TYPES.CODE,
+  swift: FILE_TYPES.CODE,
+  scala: FILE_TYPES.CODE,
+  r: FILE_TYPES.CODE,
+  nix: FILE_TYPES.CODE,
   toml: FILE_TYPES.CODE,
   ini: FILE_TYPES.CODE,
   env: FILE_TYPES.CODE,
+  conf: FILE_TYPES.CODE,
+  cfg: FILE_TYPES.CODE,
+  properties: FILE_TYPES.CODE,
+  tf: FILE_TYPES.CODE,
+  hcl: FILE_TYPES.CODE,
+  proto: FILE_TYPES.CODE,
+  graphql: FILE_TYPES.CODE,
+  gql: FILE_TYPES.CODE,
+  dockerfile: FILE_TYPES.CODE,
+  cmake: FILE_TYPES.CODE,
+  gradle: FILE_TYPES.CODE,
   log: FILE_TYPES.CODE,
   diff: FILE_TYPES.CODE,
   patch: FILE_TYPES.CODE
 };
 
+const BASENAME_MAP = {
+  dockerfile: FILE_TYPES.CODE,
+  makefile: FILE_TYPES.CODE,
+  license: FILE_TYPES.CODE,
+  readme: FILE_TYPES.MARKDOWN,
+  '.gitignore': FILE_TYPES.CODE,
+  '.gitattributes': FILE_TYPES.CODE,
+  '.editorconfig': FILE_TYPES.CODE,
+  '.dockerignore': FILE_TYPES.CODE,
+  '.npmrc': FILE_TYPES.CODE,
+  '.env': FILE_TYPES.CODE
+};
+
 export function getFileExtension(filename = '') {
-  const parts = filename.split('.');
+  const base = filename.split(/[/\\]/).pop() || '';
+  const parts = base.split('.');
   if (parts.length <= 1) return '';
   return parts.pop().toLowerCase();
 }
 
 export function detectFileType(filename = '', mimeType = '') {
+  const base = (filename.split(/[/\\]/).pop() || '').toLowerCase();
+  if (BASENAME_MAP[base]) return BASENAME_MAP[base];
+  if (base.startsWith('.env.')) return FILE_TYPES.CODE;
+
   const ext = getFileExtension(filename);
   if (EXTENSION_MAP[ext]) {
     return EXTENSION_MAP[ext];
