@@ -1,5 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="444" height="122" viewBox="-4 7 444 122" role="img" aria-labelledby="title desc"><title id="title">OmniView</title><desc id="desc">OmniView — Any File. One Viewer.</desc><style>
-@media (prefers-color-scheme: dark){.tagline{fill:#a5b4cc}}
-.brand-mark{opacity:1}
+<svg xmlns="http://www.w3.org/2000/svg" width="444" height="132" viewBox="-4 7 444 132" role="img" aria-labelledby="title desc">
+  <title id="title">OmniView</title>
+  <desc id="desc">OmniView — Any File. One Viewer.</desc>
+  <style>
+    .tagline { fill: #52617a; }
+    .beam-track { fill: #dbe4f0; }
+    @media (prefers-color-scheme: dark) {
+      .tagline { fill: #a5b4cc; }
+      .beam-track { fill: #233044; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="tile-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b4ec9"/>
+      <stop offset="55%" stop-color="#1268e8"/>
+      <stop offset="100%" stop-color="#2785ff"/>
+    </linearGradient>
+    <linearGradient id="glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="50%" stop-color="#e0f7ff" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wordmark-shimmer" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="430" y2="0">
+      <stop offset="0%" stop-color="#1268e8"/>
+      <stop offset="35%" stop-color="#257bf4"/>
+      <stop offset="50%" stop-color="#67e8f9"/>
+      <stop offset="65%" stop-color="#257bf4"/>
+      <stop offset="100%" stop-color="#1268e8"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="-280 0; 280 0; -280 0" keyTimes="0; 0.5; 1" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" dur="6s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="beam-glow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1268e8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#67e8f9" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#1268e8" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile-clip">
+      <rect width="64" height="64" rx="17"/>
+    </clipPath>
+    <clipPath id="beam-clip">
+      <rect x="132" y="121" width="248" height="2.5" rx="1.25"/>
+    </clipPath>
+  </defs>
 
-</style><g class="brand-mark" transform="translate(12 24) scale(1.4)"><rect width="64" height="64" rx="17" fill="#1268e8"/><circle cx="32" cy="32" r="19" fill="none" stroke="white" stroke-width="4"/><path d="M32 13v38M13 32h38" stroke="white" stroke-width="3"/><circle cx="32" cy="32" r="6" fill="#1268e8" stroke="white" stroke-width="3"/><path class="scan-ring" d="M32 6a26 26 0 0 1 26 26" fill="none" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="3s" repeatCount="indefinite"/></path></g><text x="130" y="79" font-family="Segoe UI,Arial,sans-serif" font-size="58" font-weight="700" fill="#1268e8">OmniView</text><text x="132" y="112" font-family="Segoe UI,Arial,sans-serif" font-size="23" class="tagline" fill="#52617a">Any File. One Viewer.</text></svg>
+  <g class="brand-mark" transform="translate(12 24) scale(1.4)">
+    <rect width="64" height="64" rx="17" fill="url(#tile-grad)"/>
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="16.25" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1"/>
+
+    <g clip-path="url(#tile-clip)">
+      <rect x="-70" y="-12" width="44" height="88" fill="url(#glass-sheen)" transform="skewX(-20)">
+        <animate attributeName="x" values="-70; 96; 96" keyTimes="0; 0.42; 1" calcMode="spline" keySplines="0.4 0 0.2 1; 0 0 1 1" dur="4.8s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <circle cx="32" cy="32" r="6" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0">
+      <animate attributeName="r" values="6;22" calcMode="spline" keySplines="0.16 1 0.3 1" dur="3.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.72;0" calcMode="spline" keySplines="0.16 1 0.3 1" dur="3.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="32" cy="32" r="6" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0">
+      <animate attributeName="r" values="6;22" calcMode="spline" keySplines="0.16 1 0.3 1" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.72;0" calcMode="spline" keySplines="0.16 1 0.3 1" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+    </circle>
+
+    <circle cx="32" cy="32" r="19" fill="none" stroke="#ffffff" stroke-width="4"/>
+    <path d="M32 13v38M13 32h38" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="6" fill="#1268e8" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="32" cy="32" r="2.6" fill="#a5f3fc">
+      <animate attributeName="r" values="2.1;3.3;2.1" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" dur="3.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.75;1;0.75" dur="3.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <text x="130" y="79" font-family="Segoe UI,Arial,sans-serif" font-size="58" font-weight="700" fill="url(#wordmark-shimmer)">OmniView</text>
+  <text x="132" y="111" font-family="Segoe UI,Arial,sans-serif" font-size="22" class="tagline">Any File. One Viewer.</text>
+
+  <rect x="132" y="121" width="248" height="2.5" rx="1.25" class="beam-track"/>
+  <g clip-path="url(#beam-clip)">
+    <rect x="132" y="121" width="92" height="2.5" rx="1.25" fill="url(#beam-glow)">
+      <animate attributeName="x" values="60;340;60" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" dur="4.8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
