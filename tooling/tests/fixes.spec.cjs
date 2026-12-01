@@ -660,6 +660,27 @@ test('spreadsheet cells use the workbook number formats and date styles', async 
   expect(cells[1]).toBe('1,234.50');
   expect(cells[2]).toBe('25.0%');
   expect(await dataRow.locator('td.num-cell').count()).toBe(2);
+
+  await page.locator('.excel-col-header').nth(1).click();
+  await expect(page.locator('.excel-col-header').nth(1)).toHaveText('B ▲');
+  await expect(page.locator('.excel-grid tbody tr').first().locator('td').nth(1)).toHaveText('1,234.50');
+  await closeActiveTab();
+});
+
+test('RTF documents open as clean text and Ctrl+K switches tabs', async () => {
+  await open('note.rtf', String.raw`{\rtf1\ansi{\fonttbl{\f0 Arial;}}Hello RTF\par Second line}`, 'application/rtf');
+  await expect(page.locator('.word-toolbar .toolbar-badge')).toHaveText('RTF · Text view');
+  await expect(page.locator('.legacy-doc-content')).toContainText('Hello RTF');
+  await expect(page.locator('.legacy-doc-content')).toContainText('Second line');
+
+  await open('second.txt', 'second tab body', 'text/plain');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#quick-switcher')).toBeVisible();
+  await page.locator('#quick-switcher-input').fill('note.rtf');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#status-filename')).toHaveText('note.rtf');
+
+  await closeActiveTab();
   await closeActiveTab();
 });
 

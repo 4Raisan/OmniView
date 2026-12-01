@@ -4,9 +4,9 @@ OmniView views and edits documents locally. It does not upload document contents
 
 ## Update checks
 
-From 1.9.0, the desktop app contacts GitHub's public latest-release API at startup. Help → Check for updates performs the same check manually. Requests include an OmniView User-Agent and standard network information such as the connecting IP address; no document details or installation identifier are included. Results are cached in memory for one hour. A failed or offline check does not prevent document viewing.
+From 1.9.0, the desktop app contacts GitHub's public latest-release API at startup. Clicking the version indicator in the bottom status bar performs the same check manually. Requests include an OmniView User-Agent and standard network information such as the connecting IP address; no document details or installation identifier are included. Results are cached in memory for one hour. A failed or offline check does not prevent document viewing.
 
-GitHub operates that endpoint under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Choosing View release, Star on GitHub or another Help link opens GitHub in the user's normal browser, where GitHub's policies and the browser's settings apply.
+GitHub operates that endpoint under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Choosing the Update button, ★ Star on GitHub or Discussions in the bottom status bar opens GitHub in the user's normal browser, where GitHub's policies and the browser's settings apply.
 
 ## Links inside documents
 

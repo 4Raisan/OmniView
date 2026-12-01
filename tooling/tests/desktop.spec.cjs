@@ -31,43 +31,49 @@ test('title and menus share one row and open the native application menu', async
   } finally { await application.evaluate(({Menu})=>{Menu.getApplicationMenu().items.find(item=>item.label==='Help').submenu.popup=global.originalPopup;}); }
 });
 
-test('update notices link to releases, dismiss, handle offline checks and expose project support', async () => {
+test('bottom bar exposes version, update button, GitHub Star and Discussions', async () => {
+  const pkgVersion = require('../../package.json').version;
+  await expect(page.locator('#status-version')).toHaveText(`v${pkgVersion}`);
   // Let the bounded startup request finish before replacing the network transport.
   await page.evaluate(() => window.desktop.checkUpdates());
   await application.evaluate(({ dialog, shell }) => {
-    global.updateTest = { fetch: global.fetch, dialog: dialog.showMessageBox, external: shell.openExternal, links: [], messages: [] };
+    global.updateTest = { fetch: global.fetch, external: shell.openExternal, links: [] };
     global.fetch = async () => ({ ok: true, json: async () => ({ tag_name: 'v9.0.0', draft: false, prerelease: false }) });
-    dialog.showMessageBox = async (_window, options) => { global.updateTest.messages.push(options.message); return { response: 1 }; };
     shell.openExternal = async url => { global.updateTest.links.push(url); };
   });
   try {
-    await page.getByRole('button', { name: '★ Star on GitHub', exact: true }).click();
-    await application.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find(item => item.label === 'Help').submenu.items.find(item => item.label === 'Check for updates…').click());
-    await expect(page.locator('#update-notice')).toContainText('OmniView 9.0.0 is available');
+    await page.locator('#btn-status-star').click();
+    await page.locator('#btn-status-discussions').click();
+    await page.locator('#status-version').click();
+    await expect(page.locator('#btn-status-update')).toBeVisible();
+    await expect(page.locator('#btn-status-update')).toContainText('9.0.0');
     await page.reload();
-    await expect(page.locator('#update-notice')).toContainText('OmniView 9.0.0 is available');
-    await page.locator('#btn-view-update').click();
-    await expect.poll(() => application.evaluate(() => global.updateTest.links)).toEqual(['https://github.com/4Raisan/OmniView', 'https://github.com/4Raisan/OmniView/releases/latest']);
+    await expect(page.locator('#btn-status-update')).toBeVisible();
+    await expect(page.locator('#btn-status-update')).toContainText('9.0.0');
+    await page.locator('#btn-status-update').click();
+    await expect.poll(() => application.evaluate(() => global.updateTest.links)).toEqual([
+      'https://github.com/4Raisan/OmniView',
+      'https://github.com/4Raisan/OmniView/discussions/5',
+      'https://github.com/4Raisan/OmniView/releases/latest'
+    ]);
     await page.screenshot({ path: path.join(__dirname, '..', 'test-results', 'update-notice.png') });
-    await page.getByRole('button', { name: 'Dismiss update notice' }).click();
-    await expect(page.locator('#update-notice')).toBeHidden();
-    await application.evaluate(({ Menu }) => {
+    await application.evaluate(() => {
       global.fetch = async () => { throw new Error('offline'); };
-      Menu.getApplicationMenu().items.find(item => item.label === 'Help').submenu.items.find(item => item.label === 'Check for updates…').click();
     });
-    await expect.poll(() => application.evaluate(() => global.updateTest.messages.at(-1))).toBe('Could not check for updates');
+    await page.locator('#status-version').click();
+    await expect(page.locator('#status-version')).toHaveAttribute('data-update-status', 'unavailable');
+    await expect(page.locator('#btn-status-update')).toBeHidden();
     await expect(page.locator('#btn-hero-browse')).toBeVisible();
   } finally {
-    await application.evaluate(({ dialog, shell }) => {
+    await application.evaluate(({ shell }) => {
       global.fetch = global.updateTest.fetch;
-      dialog.showMessageBox = global.updateTest.dialog;
       shell.openExternal = global.updateTest.external;
       delete global.updateTest;
     });
   }
 });
 
-test('Open uses the native picker and sidebar keyboard shortcut works', async () => {
+test('Open uses the native picker and sidebar slides in and out cleanly', async () => {
   const target = path.join(os.tmpdir(), 'multiviewer-native-picker.txt');
   await fs.writeFile(target, 'selected using native picker');
   await application.evaluate(({ dialog }, target) => {
@@ -75,9 +81,17 @@ test('Open uses the native picker and sidebar keyboard shortcut works', async ()
   }, target);
   await page.locator('#btn-open-file').click();
   await expect(page.locator('.code-block')).toContainText('selected using native picker');
-  const previous = await page.locator('#app-sidebar').evaluate(el => el.classList.contains('collapsed'));
+  if (await page.locator('#app-sidebar').evaluate(el => el.classList.contains('collapsed'))) {
+    await page.locator('#btn-sidebar-expand').click();
+  }
+  await expect(page.locator('#btn-sidebar-expand')).toBeHidden();
+  await page.locator('#btn-sidebar-collapse').click();
+  await expect.poll(() => page.locator('#app-sidebar').evaluate(el => el.classList.contains('collapsed') && el.inert)).toBe(true);
+  await expect(page.locator('#btn-sidebar-expand')).toBeVisible();
+  await page.locator('#btn-sidebar-expand').click();
+  await expect.poll(() => page.locator('#app-sidebar').evaluate(el => !el.classList.contains('collapsed') && !el.inert)).toBe(true);
   await page.keyboard.press('Control+b');
-  await expect.poll(() => page.locator('#app-sidebar').evaluate(el => el.classList.contains('collapsed'))).toBe(!previous);
+  await expect.poll(() => page.locator('#app-sidebar').evaluate(el => el.classList.contains('collapsed'))).toBe(true);
   await fs.unlink(target);
 });
 test('Markdown search and live split editing preserve drafts and sanitize preview', async () => {
@@ -377,8 +391,12 @@ test('left panel can be dragged, resized with keyboard and its width persists', 
   await page.waitForSelector('#btn-hero-browse');
   await expect.poll(async () => Math.round((await page.locator('#app-sidebar').boundingBox()).width)).toBe(340);
 });
-test('window name and About show viewer version, GitHub and support information', async () => {
+test('window name, Help About menu and bottom GitHub links work', async () => {
   expect(await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle())).toBe('OmniView');
+  const helpLabels = await application.evaluate(({ Menu }) =>
+    Menu.getApplicationMenu().items.find(item => item.label === 'Help').submenu.items.map(item => item.label)
+  );
+  expect(helpLabels).toEqual(['About OmniView']);
   const about = await application.evaluate(async ({ Menu, dialog }) => {
     let captured;
     const original = dialog.showMessageBox;
@@ -392,16 +410,23 @@ test('window name and About show viewer version, GitHub and support information'
   expect(about.detail).toContain('GitHub');
   expect(about.detail).toContain('https://github.com/4Raisan/OmniView');
   expect(about.detail).toContain('star');
-  const links = await application.evaluate(({Menu,shell}) => {
-    const captured=[]; const original=shell.openExternal;
-    shell.openExternal=async url=>{captured.push(url);};
-    try {
-      const help=Menu.getApplicationMenu().items.find(item=>item.label==='Help');
-      help.submenu.items[1].click(); help.submenu.items[2].click();
-      return captured;
-    } finally { shell.openExternal=original; }
+  await application.evaluate(({ shell }) => {
+    global.footerLinksTest = { external: shell.openExternal, links: [] };
+    shell.openExternal = async url => { global.footerLinksTest.links.push(url); };
   });
-  expect(links).toEqual(['https://github.com/4Raisan/OmniView','https://github.com/4Raisan/OmniView/discussions/5']);
+  try {
+    await page.locator('#btn-status-star').click();
+    await page.locator('#btn-status-discussions').click();
+    await expect.poll(() => application.evaluate(() => global.footerLinksTest.links)).toEqual([
+      'https://github.com/4Raisan/OmniView',
+      'https://github.com/4Raisan/OmniView/discussions/5'
+    ]);
+  } finally {
+    await application.evaluate(({ shell }) => {
+      shell.openExternal = global.footerLinksTest.external;
+      delete global.footerLinksTest;
+    });
+  }
 });
 test('native file events, theme, close and error recovery', async () => {
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('open-file', { name: 'native.txt', bytes: Buffer.from('native open works') }));
