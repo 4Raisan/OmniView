@@ -2,9 +2,11 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   platform: process.platform,
   readLegacyDoc: bytes => ipcRenderer.invoke('read-legacy-doc', bytes),
-  checkUpdates: () => ipcRenderer.invoke('check-updates'),
+  getVersion: () => ipcRenderer.invoke('get-version'),
+  checkUpdates: (force = false) => ipcRenderer.invoke('check-updates', Boolean(force)),
   openUpdateRelease: () => ipcRenderer.invoke('open-update-release'),
   supportProject: () => ipcRenderer.invoke('support-project'),
+  openDiscussions: () => ipcRenderer.invoke('open-discussions'),
   onUpdateStatus: callback => ipcRenderer.on('update-status', (_event, status) => callback(status)),
   showMenu: (name, x, y) => ipcRenderer.send('show-menu', { name, x, y }),
   openFiles: () => ipcRenderer.invoke('pick-files'),

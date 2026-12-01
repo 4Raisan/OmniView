@@ -93,13 +93,57 @@ class OmniViewApp {
     this.applyFontSize(localStorage.getItem('multiviewer_font_size') || '1');
     this.renderRecentFiles();
     this.renderWelcomeScreen();
+    const versionEl = document.getElementById('status-version');
+    const updateBtn = document.getElementById('btn-status-update');
+    const starBtn = document.getElementById('btn-status-star');
+    const discussionsBtn = document.getElementById('btn-status-discussions');
     const showUpdate = result => {
-      const notice = document.getElementById('update-notice');
-      notice.hidden = result.status !== 'available';
-      if (!notice.hidden) document.getElementById('update-message').textContent = `OmniView ${result.latestVersion} is available. You’re using ${result.currentVersion}.`;
+      if (!result) return;
+      if (versionEl && result.currentVersion) versionEl.textContent = `v${result.currentVersion}`;
+      if (!updateBtn) return;
+      const available = result.status === 'available';
+      updateBtn.hidden = !available;
+      if (available) {
+        updateBtn.textContent = `↑ Update v${result.latestVersion}`;
+        updateBtn.title = `OmniView ${result.latestVersion} is available (current: ${result.currentVersion}). View release on GitHub.`;
+        if (versionEl) {
+          versionEl.dataset.updateStatus = 'available';
+          versionEl.title = `Update v${result.latestVersion} available on GitHub`;
+        }
+      } else if (versionEl) {
+        versionEl.dataset.updateStatus = result.status || 'unavailable';
+        versionEl.title = result.status === 'current'
+          ? `OmniView ${result.currentVersion} is up to date. Click to check again.`
+          : 'Could not check for updates (offline). Click to retry.';
+      }
     };
-    document.getElementById('btn-view-update').onclick = () => window.desktop?.openUpdateRelease();
-    document.getElementById('btn-dismiss-update').onclick = () => { document.getElementById('update-notice').hidden = true; };
+    window.desktop?.getVersion?.().then(version => {
+      if (versionEl && version) versionEl.textContent = `v${version}`;
+    }).catch(() => {});
+    if (starBtn) {
+      starBtn.onclick = () => {
+        if (window.desktop) window.desktop.supportProject();
+        else window.open('https://github.com/4Raisan/OmniView', '_blank', 'noopener,noreferrer');
+      };
+    }
+    if (discussionsBtn) {
+      discussionsBtn.onclick = () => {
+        if (window.desktop) window.desktop.openDiscussions();
+        else window.open('https://github.com/4Raisan/OmniView/discussions/5', '_blank', 'noopener,noreferrer');
+      };
+    }
+    if (updateBtn) {
+      updateBtn.onclick = () => {
+        if (window.desktop) window.desktop.openUpdateRelease();
+        else window.open('https://github.com/4Raisan/OmniView/releases/latest', '_blank', 'noopener,noreferrer');
+      };
+    }
+    if (versionEl) {
+      versionEl.onclick = () => {
+        versionEl.title = 'Checking for updates…';
+        window.desktop?.checkUpdates(true).then(showUpdate).catch(() => {});
+      };
+    }
     window.desktop?.onUpdateStatus(showUpdate);
     window.desktop?.checkUpdates().then(showUpdate).catch(() => {});
   }
@@ -674,17 +718,12 @@ class OmniViewApp {
             <span class="format-pill">.zip</span>
           </div>
         </div>
-        <p class="project-support">Enjoying OmniView? <button id="btn-star-project">★ Star on GitHub</button></p>
       </div>
     `;
 
     document.getElementById('btn-hero-browse')?.addEventListener('click', () => {
       this.openFilePicker();
     });
-    document.getElementById('btn-star-project').onclick = () => {
-      if (window.desktop) window.desktop.supportProject();
-      else window.open('https://github.com/4Raisan/OmniView', '_blank', 'noopener,noreferrer');
-    };
 
     document.getElementById('hero-dropzone')?.addEventListener('click', (e) => {
       if (e.target.closest('#btn-hero-browse')) return;

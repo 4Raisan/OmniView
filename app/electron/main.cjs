@@ -74,20 +74,6 @@ const { version: viewerVersion } = require('../../package.json');
 const { createUpdateChecker, RELEASE_PAGE } = require('./updates.cjs');
 const checkUpdates = createUpdateChecker(viewerVersion);
 const { readLegacyDoc } = require('./legacy-doc.cjs');
-async function showUpdateCheck() {
-  const result = await checkUpdates(true);
-  const window = liveWindow();
-  if (!window) return;
-  window.webContents.send('update-status', result);
-  const available = result.status === 'available';
-  const answer = await dialog.showMessageBox(window, {
-    type: 'info', title: 'OmniView updates',
-    message: available ? `OmniView ${result.latestVersion} is available` : result.status === 'current' ? `OmniView ${viewerVersion} is up to date` : 'Could not check for updates',
-    detail: available ? `You are using ${viewerVersion}. Download the new version from GitHub Releases.` : result.status === 'current' ? 'You have the latest published stable version.' : 'Check your connection and try again. You can keep using OmniView offline.',
-    buttons: available ? ['View release', 'Later'] : ['OK'], cancelId: available ? 1 : 0
-  });
-  if (available && answer.response === 0) shell.openExternal(RELEASE_PAGE);
-}
 let mainWindow;
 let rendererReady = false;
 let desktopReady = false;
@@ -274,9 +260,15 @@ else {
     });
     handleTrusted('pick-files', pickFiles);
     handleTrusted('read-legacy-doc', (_event, bytes) => readLegacyDoc(bytes));
-    handleTrusted('check-updates', () => checkUpdates());
+    handleTrusted('get-version', () => viewerVersion);
+    handleTrusted('check-updates', async (_event, force) => {
+      const result = await checkUpdates(Boolean(force));
+      sendToRenderer('update-status', result);
+      return result;
+    });
     handleTrusted('open-update-release', () => shell.openExternal(RELEASE_PAGE));
     handleTrusted('support-project', () => shell.openExternal('https://github.com/4Raisan/OmniView'));
+    handleTrusted('open-discussions', () => shell.openExternal('https://github.com/4Raisan/OmniView/discussions/5'));
     handleTrusted('recent-files', async () => Promise.all(recentFiles.map(async item => {
       try {
         const stat = await fs.stat(item.path);
@@ -420,10 +412,7 @@ else {
           const options = { title: 'OmniView', message: `OmniView ${viewerVersion}`, detail: 'Any File. One Viewer.\n\nhttps://github.com/4Raisan/OmniView\n\nIf OmniView helps you, star the repository to support the project.\nShare ideas and feedback in GitHub Discussions.\n\nView and edit supported files locally.' };
           const window = liveWindow();
           if (window) dialog.showMessageBox(window, options); else dialog.showMessageBox(options);
-        } },
-        { label: 'GitHub repository — star to support', click: () => shell.openExternal('https://github.com/4Raisan/OmniView') },
-        { label: 'Discussions — ideas and feedback', click: () => shell.openExternal('https://github.com/4Raisan/OmniView/discussions/5') },
-        { type: 'separator' }, { label: 'Check for updates…', click: showUpdateCheck }
+        } }
       ] }
     ]));
     desktopReady = true;

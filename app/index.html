@@ -63,11 +63,6 @@
   </header>
 
   <!-- App Body -->
-  <div id="update-notice" class="update-notice" role="status" hidden>
-    <span id="update-message"></span>
-    <button id="btn-view-update" class="btn-primary">View release</button>
-    <button id="btn-dismiss-update" class="btn-icon" aria-label="Dismiss update notice">×</button>
-  </div>
   <div class="app-body">
     <!-- Left Sidebar -->
     <aside class="app-sidebar" id="app-sidebar">
@@ -114,10 +109,14 @@
     <div class="statusbar-left">
       <span class="badge-tag" id="status-type">READY</span>
       <span id="status-filename">No file open</span>
+      <span id="status-size">0 B</span>
     </div>
     <div class="statusbar-right">
-      <span id="status-size">0 B</span>
-      <span>Shortcuts: <strong>Ctrl+O</strong> Open • <strong>Ctrl+W</strong> Close • <strong>Ctrl+B</strong> Sidebar</span>
+      <span class="statusbar-shortcuts">Shortcuts: <strong>Ctrl+O</strong> Open • <strong>Ctrl+W</strong> Close • <strong>Ctrl+B</strong> Sidebar</span>
+      <button type="button" class="statusbar-btn statusbar-update" id="btn-status-update" hidden title="View latest release on GitHub"></button>
+      <button type="button" class="statusbar-btn" id="btn-status-star" title="Star OmniView on GitHub">★ Star on GitHub</button>
+      <button type="button" class="statusbar-btn" id="btn-status-discussions" title="Share ideas and feedback on GitHub Discussions">Discussions</button>
+      <button type="button" class="statusbar-btn statusbar-version" id="status-version" title="Click to check for updates"></button>
     </div>
   </footer>
 
