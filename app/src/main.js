@@ -64,6 +64,8 @@ class OmniViewApp {
     this.lastDarkTheme = this.theme === 'light' ? 'dark' : this.theme;
     this.themeToggleBtn = document.getElementById('btn-toggle-theme');
     this.sidebarToggleBtn = document.getElementById('btn-toggle-sidebar');
+    this.sidebarCollapseBtn = document.getElementById('btn-sidebar-collapse');
+    this.sidebarExpandBtn = document.getElementById('btn-sidebar-expand');
 
   }
 
@@ -134,7 +136,12 @@ class OmniViewApp {
   applySidebarState() {
     if (this.sidebar) {
       this.sidebar.classList.toggle('collapsed', !this.sidebarOpen);
+      this.sidebar.inert = !this.sidebarOpen;
     }
+    const expanded = String(this.sidebarOpen);
+    this.sidebarToggleBtn?.setAttribute('aria-expanded', expanded);
+    this.sidebarCollapseBtn?.setAttribute('aria-expanded', expanded);
+    this.sidebarExpandBtn?.setAttribute('aria-expanded', expanded);
     setStoredSidebarState(this.sidebarOpen);
   }
 
@@ -263,9 +270,17 @@ class OmniViewApp {
       this.applyTheme(this.theme === 'light' ? this.lastDarkTheme : 'light');
     });
 
-    // Sidebar toggle
+    // Sidebar toggle & slide controls
     this.sidebarToggleBtn?.addEventListener('click', () => {
       this.sidebarOpen = !this.sidebarOpen;
+      this.applySidebarState();
+    });
+    this.sidebarCollapseBtn?.addEventListener('click', () => {
+      this.sidebarOpen = false;
+      this.applySidebarState();
+    });
+    this.sidebarExpandBtn?.addEventListener('click', () => {
+      this.sidebarOpen = true;
       this.applySidebarState();
     });
 

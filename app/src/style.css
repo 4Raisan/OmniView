@@ -308,15 +308,74 @@ body {
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  transition: width 0.2s ease, transform 0.2s ease;
+  overflow: hidden;
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease;
   user-select: none;
   z-index: 50;
 }
 
+.sidebar-inner {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
+}
+
 .app-sidebar.collapsed {
   width: 0;
-  overflow: hidden;
-  border-right: none;
+  border-right-width: 0;
+  border-right-color: transparent;
+}
+
+.app-sidebar.collapsed .sidebar-inner {
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-expand-handle {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 48px;
+  z-index: 45;
+  border-radius: 0 8px 8px 0;
+  border: 1px solid var(--border-color);
+  border-left: none;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, width 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-expand-handle:hover,
+.sidebar-expand-handle:focus-visible {
+  opacity: 1;
+  width: 22px;
+  background: var(--bg-tertiary);
+  color: var(--accent-color);
+  border-color: var(--accent-color);
+  outline: none;
+}
+
+.app-sidebar.collapsed ~ .app-main .sidebar-expand-handle {
+  display: flex;
 }
 
 .sidebar-section-header {
@@ -1283,7 +1342,7 @@ body {
 .recent-file-item { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent-color, #3b82f6); outline-offset: 2px; }
 @media print {
-  .app-header, .app-sidebar, .context-toolbar, .app-statusbar, .drop-overlay, .toast-notification, .code-copy-btn { display: none !important; }
+  .app-header, .app-sidebar, .sidebar-expand-handle, .context-toolbar, .app-statusbar, .drop-overlay, .toast-notification, .code-copy-btn { display: none !important; }
   html, body, .app-body, .app-main, .viewer-canvas, .document-surface { display: block !important; height: auto !important; overflow: visible !important; background: white !important; color: black !important; }
   .word-canvas-scale { transform: none !important; }
   .code-viewer-container { height: auto !important; overflow: visible !important; }
@@ -1334,7 +1393,8 @@ body {
 #sidebar-resize-handle:hover::after, #sidebar-resize-handle:focus-visible::after { background: var(--accent-color); opacity: .5; }
 .app-sidebar.collapsed + #sidebar-resize-handle { display: none; }
 .resizing-sidebar { cursor: col-resize; user-select: none; }
-.resizing-sidebar .app-sidebar { transition: none; }
+.resizing-sidebar .app-sidebar,
+.resizing-sidebar .sidebar-inner { transition: none; }
 .file-meta-row { gap: 10px; align-items: flex-start; }
 .file-meta-row span:first-child { flex-shrink: 0; }
 .file-meta-row span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
