@@ -1,7 +1,6 @@
 const pathKey = value => window.desktop?.platform === 'win32' ? value?.toLowerCase() : value;
 import './style.css';
 import { escapeHtml } from './utils/safeHtml.js';
-import 'highlight.js/styles/github-dark.css';
 import { TextEditor } from './utils/textEditor.js';
 
 import { icons } from './icons.js';

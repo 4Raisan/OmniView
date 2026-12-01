@@ -133,11 +133,17 @@ export class MarkdownViewer {
     } else if (this.viewMode === 'raw') {
       const wrapper = document.createElement('div');
       wrapper.className = 'markdown-raw-view';
+      const pre = document.createElement('pre');
+      pre.className = 'code-pre';
+      wrapper.appendChild(pre);
       const lines = this.rawText.split('\n');
-      const linesHtml = lines.map((line, i) =>
-        `<div class="code-line"><span class="line-num">${i + 1}</span><span class="line-content">${this.escapeHtml(line)}</span></div>`
-      ).join('');
-      wrapper.innerHTML = `<pre class="code-pre">${linesHtml}</pre>`;
+      const state = { rendered: 0 };
+      this.appendRawChunk(pre, lines, state, 1200);
+      wrapper.addEventListener('scroll', () => {
+        if (state.rendered < lines.length && wrapper.scrollHeight - wrapper.scrollTop - wrapper.clientHeight <= 1200) {
+          this.appendRawChunk(pre, lines, state, 1200);
+        }
+      }, { passive: true });
       this.container.appendChild(wrapper);
     } else if (this.viewMode === 'split') {
       const splitWrap = document.createElement('div');
@@ -145,19 +151,23 @@ export class MarkdownViewer {
 
       const left = document.createElement('div');
       left.className = 'split-pane left';
+      const pre = document.createElement('pre');
+      pre.className = 'code-pre';
+      left.appendChild(pre);
       const lines = this.rawText.split('\n');
-      const linesHtml = lines.map((line, i) =>
-        `<div class="code-line"><span class="line-num">${i + 1}</span><span class="line-content">${this.escapeHtml(line)}</span></div>`
-      ).join('');
-      left.innerHTML = `<pre class="code-pre">${linesHtml}</pre>`;
+      const state = { rendered: 0 };
+      this.appendRawChunk(pre, lines, state, 1200);
 
       const right = document.createElement('div');
       right.className = 'split-pane right markdown-body';
       right.innerHTML = htmlContent;
       this.setupCodeBlockCopyButtons(right);
 
-      // Sync scroll
+      // Sync scroll and lazily append remaining raw lines
       left.onscroll = () => {
+        if (state.rendered < lines.length && left.scrollHeight - left.scrollTop - left.clientHeight <= 1200) {
+          this.appendRawChunk(pre, lines, state, 1200);
+        }
         const pct = left.scrollTop / (left.scrollHeight - left.clientHeight || 1);
         right.scrollTop = pct * (right.scrollHeight - right.clientHeight);
       };
@@ -167,6 +177,19 @@ export class MarkdownViewer {
       this.container.appendChild(splitWrap);
     }
     this.applySearch();
+  }
+
+  appendRawChunk(pre, lines, state, count) {
+    const start = state.rendered;
+    const end = Math.min(lines.length, start + count);
+    if (end <= start) return;
+    let html = '';
+    for (let i = start; i < end; i++) {
+      html += `<div class="code-line"><span class="line-num">${i + 1}</span><span class="line-content">${this.escapeHtml(lines[i])}</span></div>`;
+    }
+    pre.insertAdjacentHTML('beforeend', html);
+    state.rendered = end;
+    if (this.query) this.applySearch();
   }
 
   renderLivePreview(target, text) {
