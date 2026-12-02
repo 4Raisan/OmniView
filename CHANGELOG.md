@@ -7,6 +7,17 @@ also where downloads and SHA256 checksums are published.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.15.0
+
+### Added
+
+- **In-App Updates Without Browser Redirects:** Clicking **↑ Update** in the bottom status bar now downloads the matching release asset directly inside OmniView, streams download progress (`Downloading X%…`) into the status pill, verifies the file's SHA-256 checksum against the release's `SHA256SUMS.txt`, and lets you install with a single click (`↻ Restart to update` on Windows Setup/Portable and Linux AppImage, or `↓ Install` on macOS DMG and Linux DEB).
+- **Download Security & Cache Hygiene:** Redirects are strictly pinned to trusted GitHub release hosts (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `github-releases.githubusercontent.com`), downloads are capped at 200 MB, mismatched checksums delete partial files immediately, and stale cached update directories are pruned automatically on startup.
+
+### Changed
+
+- Updated `docs/DEVELOPMENT.md`, `docs/PRIVACY.md`, and `README.md` to document SHA-256-verified in-app updates.
+
 ## 1.14.0
 
 ### Added
