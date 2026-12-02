@@ -12,7 +12,9 @@ const MEDIA_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv|mp3|wav|ogg|opus|m4a|aac|flac)
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|svg|webp|bmp|ico|avif)$/i;
 protocol.registerSchemesAsPrivileged([{ scheme: 'viewer-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { fileURLToPath } = require('node:url');
 const isMac = process.platform === 'darwin';
 const pathKey = value => process.platform === 'win32' ? value.toLowerCase() : value;
@@ -72,8 +74,98 @@ async function pruneDrafts() {
 }
 
 const { version: viewerVersion } = require('../../package.json');
-const { createUpdateChecker, RELEASE_PAGE } = require('./updates.cjs');
-const checkUpdates = createUpdateChecker(viewerVersion);
+const { createInAppUpdater, RELEASE_PAGE } = require('./updates.cjs');
+let updater;
+function getUpdater() {
+  if (!updater) {
+    updater = createInAppUpdater({
+      currentVersion: viewerVersion,
+      updatesDir: path.join(app.getPath('userData'), 'updates')
+    });
+  }
+  return updater;
+}
+
+async function installDownloadedUpdate() {
+  const state = getUpdater().getState();
+  if (state.status !== 'ready' || !state.filePath) {
+    throw new Error('No verified update package is ready to install.');
+  }
+  await fs.access(state.filePath);
+
+  if (typeof global.__omniviewInstallHook === 'function') {
+    return global.__omniviewInstallHook(state);
+  }
+
+  if (state.mode === 'nsis') {
+    const child = spawn(state.filePath, ['/S', '--updated', '--force-run'], {
+      detached: true,
+      stdio: 'ignore'
+    });
+    child.unref();
+    const window = liveWindow();
+    if (window) window.allowEditedClose = true;
+    quitRequested = true;
+    app.quit();
+    return { launched: true, mode: state.mode };
+  }
+
+  if (state.mode === 'portable') {
+    const targetExe = process.env.PORTABLE_EXECUTABLE_FILE;
+    if (!targetExe) throw new Error('Portable executable path is unavailable.');
+    const scriptPath = path.join(os.tmpdir(), `omniview-update-${randomUUID()}.cmd`);
+    const script = [
+      '@echo off',
+      'setlocal',
+      ':waitloop',
+      'tasklist /FI "PID eq %OMNIVIEW_PID%" 2>NUL | findstr /B /C:"OmniView" >NUL',
+      'if not errorlevel 1 (timeout /t 1 /nobreak >NUL & goto waitloop)',
+      'set /a tries=0',
+      ':copyloop',
+      'copy /y "%OMNIVIEW_SRC%" "%OMNIVIEW_DST%" >NUL 2>&1',
+      'if errorlevel 1 (',
+      '  set /a tries+=1',
+      '  if %tries% GEQ 20 goto done',
+      '  timeout /t 1 /nobreak >NUL',
+      '  goto copyloop',
+      ')',
+      'start "" "%OMNIVIEW_DST%"',
+      ':done',
+      'del /f /q "%~f0" >NUL 2>&1'
+    ].join('\r\n');
+    await fs.writeFile(scriptPath, script, 'utf8');
+    const child = spawn('cmd.exe', ['/d', '/c', scriptPath], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+      env: { ...process.env, OMNIVIEW_PID: String(process.pid), OMNIVIEW_SRC: state.filePath, OMNIVIEW_DST: targetExe }
+    });
+    child.unref();
+    const window = liveWindow();
+    if (window) window.allowEditedClose = true;
+    quitRequested = true;
+    app.quit();
+    return { launched: true, mode: state.mode };
+  }
+
+  if (state.mode === 'appimage') {
+    const targetAppImage = process.env.APPIMAGE;
+    if (!targetAppImage) throw new Error('AppImage executable path is unavailable.');
+    await fs.chmod(state.filePath, 0o755);
+    const staging = path.join(path.dirname(targetAppImage), `.${path.basename(targetAppImage)}.${randomUUID()}.tmp`);
+    await fs.copyFile(state.filePath, staging);
+    await fs.chmod(staging, 0o755);
+    await fs.rename(staging, targetAppImage);
+    app.relaunch({ execPath: targetAppImage });
+    app.exit(0);
+    return { launched: true, mode: state.mode };
+  }
+
+  const openError = await shell.openPath(state.filePath);
+  if (openError) throw new Error(openError);
+  return { launched: true, mode: state.mode };
+}
+
 const { readLegacyDoc } = require('./legacy-doc.cjs');
 let mainWindow;
 let rendererReady = false;
@@ -274,10 +366,18 @@ else {
     handleTrusted('read-legacy-doc', (_event, bytes) => readLegacyDoc(bytes));
     handleTrusted('get-version', () => viewerVersion);
     handleTrusted('check-updates', async (_event, force) => {
-      const result = await checkUpdates(Boolean(force));
+      const result = await getUpdater().check(Boolean(force));
       sendToRenderer('update-status', result);
       return result;
     });
+    handleTrusted('download-update', () => getUpdater().download(status => sendToRenderer('update-status', status)));
+    handleTrusted('cancel-update', () => {
+      getUpdater().cancel();
+      const next = getUpdater().getState();
+      sendToRenderer('update-status', next);
+      return next;
+    });
+    handleTrusted('install-update', () => installDownloadedUpdate());
     handleTrusted('open-update-release', () => shell.openExternal(RELEASE_PAGE));
     handleTrusted('support-project', () => shell.openExternal('https://github.com/4Raisan/OmniView'));
     handleTrusted('open-discussions', () => shell.openExternal('https://github.com/4Raisan/OmniView/discussions/5'));
@@ -429,6 +529,7 @@ else {
     ]));
     desktopReady = true;
     pruneDrafts().catch(() => {});
+    getUpdater().pruneOldUpdates().catch(() => {});
     createWindow();
   });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });
