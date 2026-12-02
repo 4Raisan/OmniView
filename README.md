@@ -42,7 +42,7 @@ Use Node.js 22.12 or newer.
 
 Releases from 1.9.0 include **OmniView-VERSION-source.zip**, a complete source bundle with the pinned SheetJS archive, build configuration and documentation. Extract it, then run the commands below. Installed dependencies and Electron are downloaded by `npm ci`; the ZIP is not a preinstalled application. The app downloads are separate release assets, so large binaries do not need to be committed to Git.
 
-Update checks contact GitHub Releases at startup and when requested; they send no document contents, filenames or local paths. Checks time out if offline and do not interrupt viewing. A notice opens the release page for a manual download; it does not install updates. Only published stable releases trigger notices, not commits or drafts. Versions before 1.9.0 need one manual upgrade to gain update notices.
+Update checks contact GitHub Releases at startup and when requested; they send no document contents, filenames or local paths. Checks time out if offline and do not interrupt viewing. When a newer stable release is published, clicking **↑ Update** in the bottom status bar downloads the package in-app, verifies its SHA-256 checksum against `SHA256SUMS.txt`, and installs or opens it directly without opening a browser redirect. Only published stable releases trigger updates, not commits or drafts. Versions before 1.9.0 need one manual upgrade to gain update checks.
 
 ```sh
 npm ci

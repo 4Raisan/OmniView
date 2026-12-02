@@ -588,6 +588,42 @@ body {
   display: none;
 }
 
+.statusbar-update.is-downloading {
+  cursor: wait;
+  color: var(--text-primary);
+  background: linear-gradient(
+    90deg,
+    var(--accent-light) var(--update-progress, 0%),
+    transparent var(--update-progress, 0%)
+  );
+}
+
+.statusbar-update.is-ready {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--success-color);
+  border-color: var(--success-color);
+}
+
+.statusbar-update.is-ready:hover,
+.statusbar-update.is-ready:focus-visible {
+  background: var(--success-color);
+  color: #ffffff;
+  border-color: var(--success-color);
+}
+
+.statusbar-update.is-error {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger-color);
+  border-color: var(--danger-color);
+}
+
+.statusbar-update.is-error:hover,
+.statusbar-update.is-error:focus-visible {
+  background: var(--danger-color);
+  color: #ffffff;
+  border-color: var(--danger-color);
+}
+
 .badge-tag {
   background: var(--bg-tertiary);
   color: var(--text-secondary);

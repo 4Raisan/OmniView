@@ -31,30 +31,74 @@ test('title and menus share one row and open the native application menu', async
   } finally { await application.evaluate(({Menu})=>{Menu.getApplicationMenu().items.find(item=>item.label==='Help').submenu.popup=global.originalPopup;}); }
 });
 
-test('bottom bar exposes version, update button, GitHub Star and Discussions', async () => {
+test('bottom bar exposes version, in-app update download/install, GitHub Star and Discussions', async () => {
   const pkgVersion = require('../../package.json').version;
   await expect(page.locator('#status-version')).toHaveText(`v${pkgVersion}`);
   // Let the bounded startup request finish before replacing the network transport.
   await page.evaluate(() => window.desktop.checkUpdates());
-  await application.evaluate(({ dialog, shell }) => {
-    global.updateTest = { fetch: global.fetch, external: shell.openExternal, links: [] };
-    global.fetch = async () => ({ ok: true, json: async () => ({ tag_name: 'v9.0.0', draft: false, prerelease: false }) });
+  const payload = Buffer.from('verified-in-app-update-installer-bytes');
+  const sha = require('node:crypto').createHash('sha256').update(payload).digest('hex');
+  await application.evaluate(({ shell }, { bytesBase64, sha }) => {
+    const bytes = Buffer.from(bytesBase64, 'base64');
+    const assets = [
+      'OmniView-Setup-9.0.0-x64.exe',
+      'OmniView-Portable-9.0.0-x64.exe',
+      'OmniView-9.0.0-linux-x86_64.AppImage',
+      'OmniView-9.0.0-linux-amd64.deb',
+      'OmniView-9.0.0-mac-arm64.dmg',
+      'OmniView-9.0.0-mac-x64.dmg'
+    ];
+    global.updateTest = { fetch: global.fetch, external: shell.openExternal, links: [], installed: null };
+    global.fetch = async url => {
+      if (url.includes('api.github.com')) {
+        return { ok: true, status: 200, json: async () => ({ tag_name: 'v9.0.0', draft: false, prerelease: false }) };
+      }
+      if (url.endsWith('SHA256SUMS.txt')) {
+        return { ok: true, status: 200, text: async () => assets.map(name => `${sha}  ${name}`).join('\n') };
+      }
+      if (url.startsWith('https://github.com/4Raisan/OmniView/releases/download/v9.0.0/')) {
+        return {
+          ok: false,
+          status: 302,
+          headers: new Headers({ location: 'https://objects.githubusercontent.com/omniview-test-9.0.0' })
+        };
+      }
+      if (url === 'https://objects.githubusercontent.com/omniview-test-9.0.0') {
+        return new Response(bytes, { status: 200, headers: { 'content-length': String(bytes.length) } });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    };
     shell.openExternal = async url => { global.updateTest.links.push(url); };
-  });
+    global.__omniviewInstallHook = state => {
+      global.updateTest.installed = { version: state.latestVersion, mode: state.mode, filePath: state.filePath };
+      return { launched: true, mode: state.mode };
+    };
+  }, { bytesBase64: payload.toString('base64'), sha });
   try {
     await page.locator('#btn-status-star').click();
     await page.locator('#btn-status-discussions').click();
     await page.locator('#status-version').click();
     await expect(page.locator('#btn-status-update')).toBeVisible();
+    await expect(page.locator('#btn-status-update')).toHaveAttribute('data-update-state', 'available');
     await expect(page.locator('#btn-status-update')).toContainText('9.0.0');
+
+    // Click Update: downloads and verifies inside the app without opening GitHub in browser.
+    await page.locator('#btn-status-update').click();
+    await expect(page.locator('#btn-status-update')).toHaveAttribute('data-update-state', 'ready');
+    await expect(page.locator('#btn-status-update')).toContainText(/Restart to update|Install v9\.0\.0/);
+
     await page.reload();
     await expect(page.locator('#btn-status-update')).toBeVisible();
-    await expect(page.locator('#btn-status-update')).toContainText('9.0.0');
+    await expect(page.locator('#btn-status-update')).toHaveAttribute('data-update-state', 'ready');
+
+    // Click ready button: invokes in-app installer directly with verified file on disk.
     await page.locator('#btn-status-update').click();
+    await expect.poll(() => application.evaluate(() => global.updateTest.installed?.version)).toBe('9.0.0');
+    const installedPath = await application.evaluate(() => global.updateTest.installed.filePath);
+    expect(await fs.readFile(installedPath)).toEqual(payload);
     await expect.poll(() => application.evaluate(() => global.updateTest.links)).toEqual([
       'https://github.com/4Raisan/OmniView',
-      'https://github.com/4Raisan/OmniView/discussions/5',
-      'https://github.com/4Raisan/OmniView/releases/latest'
+      'https://github.com/4Raisan/OmniView/discussions/5'
     ]);
     await page.screenshot({ path: path.join(__dirname, '..', 'test-results', 'update-notice.png') });
     await application.evaluate(() => {
@@ -68,6 +112,7 @@ test('bottom bar exposes version, update button, GitHub Star and Discussions', a
     await application.evaluate(({ shell }) => {
       global.fetch = global.updateTest.fetch;
       shell.openExternal = global.updateTest.external;
+      delete global.__omniviewInstallHook;
       delete global.updateTest;
     });
   }
